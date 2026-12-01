@@ -2,7 +2,7 @@ import type { MindNode, TopicDocument } from "../types";
 
 /** English edition of the built-in topic. Node ids, sides and colours must stay identical to `sample.ts`. */
 const sampleTree: MindNode = {
-  id: "root", title: "CS50 Cybersecurity", kicker: "CS50 · CYBERSECURITY", detail: "Accounts, data, systems, software and privacy", color: "#148fa0",
+  id: "root", title: "Cybersecurity Learning Map", kicker: "CS50 · CYBERSECURITY", detail: "Accounts, data, systems, software and privacy", color: "#148fa0",
   children: [
     {
       id: "acct", side: "left", title: "Account security", kicker: "ACCOUNTS", detail: "Prove who you are, grant only what is needed", color: "#2f8b68",

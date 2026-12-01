@@ -1,7 +1,7 @@
 import type { MindNode, TopicDocument } from "../types";
 
 const sampleTree: MindNode = {
-  id: "root", title: "CS50网络安全导论", kicker: "CS50 · CYBERSECURITY", detail: "账号、数据、系统、软件、隐私五个维度", color: "#148fa0",
+  id: "root", title: "网络安全学习地图", kicker: "CS50 · CYBERSECURITY", detail: "账号、数据、系统、软件、隐私五个维度", color: "#148fa0",
   children: [
     {
       id: "acct", side: "left", title: "账号安全", kicker: "ACCOUNTS", detail: "证明你是你，只给该给的权限", color: "#2f8b68",
