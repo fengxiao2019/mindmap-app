@@ -15,6 +15,13 @@ export interface LayoutInput {
   sideOf: (branchId: string) => Side;
 }
 
+/**
+ * Side of the `index`-th of `count` children of a focused node: the first half hangs to the right, the rest to the left.
+ * Only a topic's own root stores sides; a focused node gets this view-only arrangement instead, so that
+ * zooming in never writes a `side` onto a deep node.
+ */
+export const balancedSide = (index: number, count: number): Side => (index < Math.ceil(count / 2) ? "right" : "left");
+
 export const visibleChildren = (node: MindNode, expanded: ReadonlySet<string>): MindNode[] =>
   expanded.has(node.id) ? node.children ?? [] : [];
 

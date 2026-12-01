@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MindNode, Side, Size } from "../types";
-import { ROOT_W, checkBranchMove, computeLayout, hasOverlap, type LayoutInput } from "./layout";
+import { ROOT_W, balancedSide, checkBranchMove, computeLayout, hasOverlap, type LayoutInput } from "./layout";
 
 const tree: MindNode = {
   id: "root", title: "root",
@@ -31,6 +31,14 @@ describe("computeLayout", () => {
     const pos = computeLayout(input(["root"]));
     expect(pos.get("b")!.x).toBe(pos.get("c")!.x);
     expect(pos.get("b")!.y).not.toBe(pos.get("c")!.y);
+  });
+});
+
+describe("balancedSide", () => {
+  it("splits children between right and left, the right getting the extra one", () => {
+    expect([0, 1, 2].map(i => balancedSide(i, 3))).toEqual(["right", "right", "left"]);
+    expect([0, 1, 2, 3].map(i => balancedSide(i, 4))).toEqual(["right", "right", "left", "left"]);
+    expect(balancedSide(0, 1)).toBe("right");
   });
 });
 

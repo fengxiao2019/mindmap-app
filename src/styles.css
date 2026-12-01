@@ -211,6 +211,16 @@ main { display: flex; flex: 1 1 auto; min-height: 0; }
 .drop-zone { position: absolute; z-index: 1; top: 0; bottom: 0; display: none; pointer-events: none; border: 2px dashed transparent; }
 .drop-zone.is-ok { display: block; background: rgba(47, 139, 104, .10); border-color: rgba(47, 139, 104, .55); }
 .drop-zone.is-blocked { display: block; background: rgba(200, 70, 60, .09); border-color: rgba(200, 70, 60, .5); }
+/* breadcrumb while a node is zoomed in on */
+.focus-bar { top: 14px; left: 14px; max-width: calc(100% - 28px); display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border: 1px solid #b8c5c2; border-radius: 6px; background: var(--surface); box-shadow: var(--shadow); font-size: 13px; }
+.focus-bar[hidden] { display: none; }
+.focus-label { flex: none; color: var(--cyan); font: 700 11px/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.focus-path { min-width: 0; display: flex; align-items: center; gap: 2px; overflow: hidden; }
+.focus-crumb { flex: 0 1 auto; max-width: 14em; padding: 3px 6px; overflow: hidden; border-color: transparent; background: transparent; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.focus-crumb:hover { color: var(--ink); background: #eaf6f7; }
+.focus-sep { flex: none; color: #9aaaa7; }
+.focus-current { min-width: 0; padding: 3px 6px; overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.focus-exit { flex: none; padding: 4px 10px; font-size: 12px; }
 .drag-banner { top: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 4px; color: #fff; background: #152a35; font-size: 13px; pointer-events: none; box-shadow: var(--shadow); }
 .drag-banner[hidden] { display: none; }
 .drag-banner.is-ok { background: #2f8b68; }

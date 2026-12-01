@@ -9,6 +9,7 @@ import type { ExportSpec } from "./exportImage";
 import {
   NODE_W,
   ROOT_W,
+  balancedSide,
   checkBranchMove,
   collectVisible,
   computeLayout,
@@ -64,6 +65,17 @@ export interface GraphHooks {
   onViewChange(view: SavedView | null): void;
   /** The user pressed on the canvas (lets a narrow-screen sidebar close itself). */
   onCanvasPointerDown(): void;
+  /** The focused node changed (zoomed in, or back out); the breadcrumb and the outline follow. */
+  onFocusChange(): void;
+}
+
+/** One level of "focus in": the node that became the root, and what is needed to come back to the way it was. */
+interface FocusLevel {
+  node: MindNode;
+  /** The node's branch colour, so the new root keeps it. */
+  color: string;
+  /** The camera of the level that was left, restored when coming back out. */
+  cam: { scale: number; x: number; y: number; touched: boolean };
 }
 
 interface DragState {
@@ -91,7 +103,10 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   const dropZone = $("#drop-zone", map);
   const dragBanner = $("#drag-banner", map);
 
-  let tree: MindNode = { id: "root", title: "" };
+  /** The whole topic; `tree` is what is currently drawn: this, or the node that was focused in on. */
+  let fullTree: MindNode = { id: "root", title: "" };
+  let tree: MindNode = fullTree;
+  const focusStack: FocusLevel[] = [];
   const expanded = new Set<string>();
   let seen = new Set<string>();
   let selectedId: string | null = null;
@@ -108,11 +123,17 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   };
   function rebuildMeta(): void {
     meta.clear();
+    const focus = focusStack.at(-1);
     const walk = (node: MindNode, parent: MindNode | null, depth: number, side: Side | "center", color: string): void => {
       meta.set(node.id, { node, parent, depth, side, color });
-      for (const child of node.children ?? []) walk(child, node, depth + 1, child.side ?? side, child.color ?? color);
+      const kids = node.children ?? [];
+      kids.forEach((child, i) => {
+        // A focused node arranges its children by itself; stored sides only mean something under the topic root.
+        const childSide = focus && depth === 0 ? balancedSide(i, kids.length) : child.side ?? side;
+        walk(child, node, depth + 1, childSide, child.color ?? color);
+      });
     };
-    walk(tree, null, 0, "center", tree.color ?? ROOT_COLOR);
+    walk(tree, null, 0, "center", focus ? focus.color : tree.color ?? ROOT_COLOR);
   }
 
   const layoutInput = (sizes: ReadonlyMap<string, Size>): LayoutInput => ({
@@ -138,7 +159,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       ` role="button" tabindex="0"` +
       (expandable ? ` data-expandable aria-expanded="${expanded.has(node.id)}"` : "") +
       (node.id === selectedId ? ` aria-current="true"` : "");
-    const kicker = node.kicker || (isRoot ? "TOPIC" : expandable ? "NEXT LEVEL" : "KNOWLEDGE");
+    const kicker = node.kicker || (isRoot ? (focusStack.length ? "FOCUS" : "TOPIC") : expandable ? "NEXT LEVEL" : "KNOWLEDGE");
     return (
       `<div class="${classes}" data-node="${node.id}"${a11y} style="width:${isRoot ? ROOT_W : NODE_W}px;--node-color:${info.color}">` +
       `<span class="node-kicker">${esc(kicker)}</span><span class="node-title">${esc(node.title)}</span>` +
@@ -199,7 +220,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     map.style.backgroundSize = `${grid}px ${grid}px`;
     map.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
     zoomLabel.textContent = `${Math.round(cam.scale * 100)}%`;
-    hooks.onViewChange(currentView());
+    if (!focusStack.length) hooks.onViewChange(currentView()); // a zoomed-in view is not worth remembering
   }
   /** Zoom and the world point at the window centre; null while the camera is just auto-fitted. */
   function currentView(): SavedView | null {
@@ -282,6 +303,48 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     hooks.onSelect(id);
   }
 
+  /* ---------- focus in / out: a subtree becomes the root ---------- */
+  /** Make a node (with children) the root of the drawing. Nothing is changed in the data; it is only a view. */
+  function focusIn(id: string): void {
+    const info = meta.get(id);
+    if (!info?.node.children?.length || id === tree.id) return;
+    focusStack.push({ node: info.node, color: info.color, cam: { ...cam } });
+    switchRoot(info.node);
+    expanded.add(id); // its children are the point of looking at it
+    renderGraph();
+    fitView(false);
+    hooks.onExpansionChange();
+    hooks.onFocusChange();
+  }
+
+  /** Go back out until `keep` levels remain (0 = the whole map), and put the camera back where it was. */
+  function focusOutTo(keep: number): void {
+    if (keep < 0 || keep >= focusStack.length) return;
+    const leaving = focusStack[keep];
+    if (!leaving) return;
+    focusStack.length = keep;
+    switchRoot(focusStack.at(-1)?.node ?? fullTree);
+    renderGraph();
+    if (leaving.cam.touched) {
+      Object.assign(cam, leaving.cam);
+      applyTransform(false);
+      reveal([leaving.node.id]);
+    } else {
+      fitView(false);
+    }
+    const el = nodesLayer.querySelector<HTMLElement>(`[data-node="${leaving.node.id}"]`);
+    el?.classList.add("is-pulse");
+    setTimeout(() => el?.classList.remove("is-pulse"), 1200);
+    hooks.onFocusChange();
+  }
+
+  function switchRoot(root: MindNode): void {
+    select(null); // the selected node may not be part of the new drawing, and the panel should not linger
+    tree = root;
+    seen = new Set();
+    rebuildMeta();
+  }
+
   /* ---------- expand / collapse ---------- */
   function toggle(id: string): void {
     const node = metaOf(id).node;
@@ -327,6 +390,9 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     if (choice === "rename") startEdit(menuTarget, false);
     else if (choice === "delete") deleteNode(menuTarget);
     else if (choice === "export-image") hooks.onExportNode(menuTarget);
+    else if (choice === "focus-in") focusIn(menuTarget);
+    else if (choice === "focus-up") focusOutTo(focusStack.length - 1);
+    else if (choice === "focus-exit") focusOutTo(0);
     else insert(menuTarget, choice as InsertKind);
   });
   let menuTarget: string | null = null;
@@ -346,10 +412,21 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     menuTarget = id;
     const rename = { id: "rename", label: t("ctx.rename") };
     const exportImage = { id: "export-image", label: t("ctx.exportImage") };
+    const focusing = focusStack.length > 0;
+    const rootItems = focusing
+      ? [
+          ...(focusStack.length > 1 ? [{ id: "focus-up", label: t("ctx.focusUp") }] : []),
+          { id: "focus-exit", label: t("ctx.focusExit") },
+          null,
+          // The branch-left / branch-right items belong to the topic root only.
+          { id: "child", label: t("ctx.child") }
+        ]
+      : [{ id: "branch-left", label: t("ctx.branchLeft") }, { id: "branch-right", label: t("ctx.branchRight") }];
     contextMenu.open(
       id === tree.id
-        ? [{ id: "branch-left", label: t("ctx.branchLeft") }, { id: "branch-right", label: t("ctx.branchRight") }, null, rename, null, exportImage]
+        ? [...rootItems, null, rename, null, exportImage]
         : [
+            ...(metaOf(id).node.children?.length ? [{ id: "focus-in", label: t("ctx.focusIn") }, null] : []),
             { id: "child", label: t("ctx.child") },
             null,
             { id: "before", label: t("ctx.before") },
@@ -368,7 +445,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   map.addEventListener("contextmenu", event => { if (!closest(event, ".is-editing")) event.preventDefault(); });
 
   function insert(targetId: string, kind: InsertKind): void {
-    const result = insertNode(tree, targetId, kind);
+    const result = insertNode(fullTree, targetId, kind); // the whole topic: limits and depth are not about the focused part
     if (!result.ok) { hooks.notify(result.reason, true); return; }
     expanded.add(result.parent.id); // make sure the new node is visible
     rebuildMeta();
@@ -385,7 +462,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     const extra = countNodes(info.node) - 1;
     if (extra > 0 && !confirm(t("node.deleteConfirm", { title: info.node.title, n: extra }))) return;
     const doomed = [...collectAll(info.node)];
-    removeNode(tree, id);
+    removeNode(fullTree, id);
     for (const gone of doomed) expanded.delete(gone);
     rebuildMeta();
     renderGraph();
@@ -440,7 +517,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       nodeEl.removeEventListener("focusout", onFocusOut);
       nodeEl.removeEventListener("keydown", onKey);
       if (!commit && isNew) {
-        removeNode(tree, id);
+        removeNode(fullTree, id);
         expanded.delete(id);
         rebuildMeta();
       } else if (commit) {
@@ -528,7 +605,8 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     hooks.onCanvasPointerDown();
     if (event.button !== 0 || !event.isPrimary || closest(event, ".ui, .is-editing")) return;
     Object.assign(drag, { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: cam.x, originY: cam.y, moved: false });
-    const nodeEl = closest(event, ".graph-node.is-branch");
+    // Sides are only stored under the topic root: while zoomed in, a press on a branch just pans like anywhere else.
+    const nodeEl = focusStack.length ? null : closest(event, ".graph-node.is-branch");
     drag.nodeId = nodeEl?.dataset.node ?? null;
     drag.el = nodeEl;
   });
@@ -606,7 +684,10 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     /** Show a topic fitted to the window: collapsed to its root, or with `expandedIds` (remembered state) opened. */
     load(topic: Topic, expandedIds: readonly string[] = [], view: SavedView | null = null): void {
       select(null);
-      tree = topic.tree;
+      const wasFocused = focusStack.length > 0;
+      focusStack.length = 0;
+      fullTree = topic.tree;
+      tree = fullTree;
       expanded.clear();
       seen = new Set();
       rebuildMeta();
@@ -624,6 +705,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       }
       // Opening a topic should just appear: no pop-in animation for the nodes of the first render.
       for (const el of nodesLayer.querySelectorAll(".is-new")) el.classList.remove("is-new");
+      if (wasFocused) hooks.onFocusChange();
     },
     expandAll(): void {
       for (const { node } of meta.values()) if (node.children?.length) expanded.add(node.id);
@@ -637,6 +719,12 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       fitView(true);
       hooks.onExpansionChange();
     },
+    focusIn,
+    focusOutTo,
+    /** The nodes zoomed in on, outermost first (empty = the whole map). */
+    focusPath: (): { id: string; title: string }[] => focusStack.map(level => ({ id: level.node.id, title: level.node.title })),
+    /** The title of the whole map's root, the first stop of the breadcrumb. */
+    rootTitle: (): string => fullTree.title,
     fit: (): void => fitView(true),
     zoomBy: zoomCentre,
     select,

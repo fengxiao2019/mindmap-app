@@ -9,6 +9,7 @@ import { LIMITS, newTopicId, normalizeTopic, templateDocument, topicToDocument }
 import { type SavedView, forgetExpanded, loadExpanded, loadView, saveExpanded, saveView } from "./model/viewstate";
 import type { Topic } from "./types";
 import { createDetail } from "./ui/detail";
+import { createFocusBar } from "./ui/focusbar";
 import { showExportPreview } from "./ui/exportPreview";
 import { createMenubar } from "./ui/menubar";
 import { createSidebar } from "./ui/sidebar";
@@ -85,8 +86,13 @@ export function createApp(): void {
     },
     onExportNode: id => { void exportNodeImage(id); },
     notify: toast,
-    onCanvasPointerDown: () => sidebar.closeIfNarrow()
+    onCanvasPointerDown: () => sidebar.closeIfNarrow(),
+    onFocusChange: () => {
+      focusBar.render();
+      sidebar.refresh(); // the outline shows the focused part
+    }
   });
+  const focusBar = createFocusBar(graph);
 
   const sidebar = Object.assign(
     createSidebar(graph, {
@@ -98,7 +104,10 @@ export function createApp(): void {
 
   const detail = createDetail(graph);
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && graph.selectedId()) graph.select(null);
+    if (event.key !== "Escape") return;
+    if (graph.selectedId()) graph.select(null);
+    // Nothing selected: Esc steps back out of a focus (unless Esc just belongs to an open menu or dialog).
+    else if (graph.focusPath().length && !document.querySelector(".mb-panel:not([hidden]), dialog[open]")) graph.focusOutTo(graph.focusPath().length - 1);
   });
 
   function loadTopic(id: string | null): void {
