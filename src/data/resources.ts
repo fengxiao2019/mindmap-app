@@ -1,4 +1,5 @@
 import type { MindNode } from "../types";
+import { VIDEOS } from "./videos";
 
 /**
  * One best-matching learning resource per node of the built-in map (documentation, standards, cheat sheets,
@@ -223,10 +224,15 @@ export const RESOURCES: Record<string, Resource> = {
   "ag-deploy": { type: "article", title: "Making Claude Code safer with sandboxing", url: "https://www.anthropic.com/research/claude-code-sandboxing" }
 };
 
-/** A copy of the tree in which every node with a resource has it added as the last key fact. */
+/**
+ * A copy of the tree in which every node's resource (and, where a good one exists, a video) is added after its own
+ * key facts, in that order: doc first, then the video.
+ */
 export function withResources(node: MindNode, lang: "zh" | "en"): MindNode {
-  const resource = RESOURCES[node.id];
-  const facts = resource ? [...(node.facts ?? []), { label: `${TYPE_LABEL[lang][resource.type]} · ${resource.title}`, value: resource.url }] : node.facts;
+  const extra = [RESOURCES[node.id], VIDEOS[node.id]]
+    .filter((r): r is Resource => r !== undefined)
+    .map(r => ({ label: `${TYPE_LABEL[lang][r.type]} · ${r.title}`, value: r.url }));
+  const facts = extra.length ? [...(node.facts ?? []), ...extra] : node.facts;
   const children = node.children?.map(child => withResources(child, lang));
   return { ...node, ...(facts ? { facts } : {}), ...(children ? { children } : {}) };
 }

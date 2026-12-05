@@ -2,6 +2,11 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。每次提交都会升版本号并更新本文件（规则见 `.cursor/rules/bump-version-on-commit.mdc`）。
 
+## [0.5.0] - 2026-12-05
+
+### 新增
+- 内置脑图的 135 个节点在文档资源之后再附一个最匹配的 YouTube 视频（来自 Computerphile、IBM Technology、ByteByteGo、PwnFunction、Professor Messer，以及 Black Hat、DEF CON、USENIX 等会议演讲）。视频集中放在 `src/data/videos.ts`；每个视频都核实过存在、标题与频道，并按节点内容人工筛选，没有合适视频的节点不凑数，文档资源保持不变。
+
 ## [0.4.0] - 2026-12-05
 
 ### 新增
