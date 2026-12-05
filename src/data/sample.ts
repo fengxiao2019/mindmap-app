@@ -1,8 +1,49 @@
 import type { MindNode, TopicDocument } from "../types";
 
 const sampleTree: MindNode = {
-  id: "root", title: "网络安全学习地图", kicker: "CS50 · CYBERSECURITY", detail: "账号、数据、系统、软件、隐私，再加 Agent 安全，六个维度", color: "#148fa0",
+  id: "root", title: "网络安全学习地图", kicker: "CS50 · CYBERSECURITY", detail: "安全架构基础、账号、数据、系统、软件、隐私，再加 Agent 安全，七个维度", color: "#148fa0",
   children: [
+    {
+      id: "foundations", side: "right", title: "安全架构基础", kicker: "FOUNDATIONS", detail: "原则、CIA 三元组、团队角色与基础工具：企业网络安全架构的起点", color: "#a8892a",
+      children: [
+        { id: "fd-principles", title: "架构五大原则", detail: "设计企业安全架构时反复回到的五条原则", children: [
+          { id: "fd-p-first", title: "安全性至上", detail: "建立强韧防御体系：安全是设计的出发点，不是事后补丁" },
+          { id: "fd-p-depth", title: "纵深防御", detail: "多层防线策略：任何一层失守，后面还有别的层挡着" },
+          { id: "fd-p-least", title: "最小权限原则", detail: "限制访问范围：只给完成任务所必需的权限" },
+          { id: "fd-p-failsafe", title: "失效安全", detail: "默认拒绝机制：出错或无法判断时，宁可拒绝也不要放行" },
+          { id: "fd-p-simple", title: "简化设计", detail: "降低复杂性：越简单越容易审计，也越少出现意外的漏洞" }
+        ] },
+        { id: "fd-mistakes", title: "常见架构误区", detail: "看起来合理、实际会埋下隐患的做法", children: [
+          { id: "fd-m-obscurity", title: "安全通过晦涩隐蔽实现", detail: "靠隐藏实现细节来保安全（security through obscurity）；细节一旦被发现，防护随之失效" },
+          { id: "fd-m-single", title: "过度依赖单一防御层", detail: "只靠一道防火墙或一种手段；这一层被绕过，就没有后备" },
+          { id: "fd-m-usability", title: "忽视可用性与安全权衡", detail: "过于严苛的控制会让人想办法绕开；安全与好用之间要取舍" }
+        ] },
+        { id: "fd-cia", title: "CIA 三元组模型", detail: "机密性、完整性、可用性：衡量任何安全措施在保护什么", children: [
+          { id: "fd-confidentiality", title: "机密性（Confidentiality）", detail: "只有被授权的人才能看到数据", children: [
+            { id: "fd-c-encrypt", title: "数据加密", detail: "保护传输中与静态的数据" },
+            { id: "fd-c-access", title: "访问控制", detail: "防止未授权查阅" }
+          ] },
+          { id: "fd-integrity", title: "完整性（Integrity）", detail: "数据没有被未经授权地改动", children: [
+            { id: "fd-i-sign", title: "数字签名", detail: "验证数据真实性" },
+            { id: "fd-i-tamper", title: "防篡改机制", detail: "检测数据变更" }
+          ] },
+          { id: "fd-availability", title: "可用性（Availability）", detail: "需要的时候，服务和数据能用", children: [
+            { id: "fd-a-ddos", title: "抗 DDoS 攻击", detail: "确保服务持续运行" },
+            { id: "fd-a-redundancy", title: "系统冗余与备份", detail: "应对中断威胁" }
+          ] }
+        ] },
+        { id: "fd-roles", title: "安全团队角色", detail: "攻、防、顾问三种分工", children: [
+          { id: "fd-red", title: "红队", detail: "模拟攻击与渗透测试：站在攻击者的角度找出防线上的缺口" },
+          { id: "fd-blue", title: "蓝队", detail: "系统防御与事件响应：监控、加固，并在出事时处置" },
+          { id: "fd-advisor", title: "安全顾问", detail: "架构评估与合规审计：从外部或跨团队的视角审视整体安全" }
+        ] },
+        { id: "fd-tools", title: "核心安全工具", detail: "每个企业环境都会用到的基础工具", children: [
+          { id: "fd-t-firewall", title: "防火墙", detail: "阻断非法网络流量" },
+          { id: "fd-t-av", title: "防病毒软件", detail: "检测与清除恶意软件" },
+          { id: "fd-t-scanner", title: "安全扫描器", detail: "端口扫描与漏洞探测" }
+        ] }
+      ]
+    },
     {
       id: "acct", side: "left", title: "账号安全", kicker: "ACCOUNTS", detail: "证明你是你，只给该给的权限", color: "#2f8b68",
       children: [
@@ -80,10 +121,33 @@ const sampleTree: MindNode = {
           { id: "container", title: "镜像安全、Kubernetes RBAC 与 Secret" },
           { id: "storage", title: "云存储权限与供应链安全" }
         ] },
+        { id: "endpoint", title: "端点安全防护", detail: "笔记本、手机、服务器：每一台连入网络的设备都是潜在入口", children: [
+          { id: "ep-why", title: "端点重要性", detail: "IT 业务前门：连接企业网络的入口，一旦失守，攻击者就进了内网" },
+          { id: "ep-defense", title: "防护策略", detail: "把单台设备被攻破的影响限制在最小范围", children: [
+            { id: "ep-sandbox", title: "设备沙盒隔离", detail: "限制应用操作权限" },
+            { id: "ep-fde", title: "全盘加密（FDE）", detail: "保护静态存储数据" },
+            { id: "ep-monitor", title: "端点监控与自动更新", detail: "持续监控设备行为，并自动安装补丁" }
+          ] }
+        ] },
+        { id: "detection", title: "威胁检测", detail: "发现正在发生的攻击，以及已知的漏洞", children: [
+          { id: "det-tech", title: "检测技术", detail: "从流量、端口与主机上发现异常", children: [
+            { id: "det-traffic", title: "流量审计", detail: "监控异常网络行为" },
+            { id: "det-portscan", title: "端口扫描检测", detail: "发现未授权侦测" },
+            { id: "det-malware", title: "恶意软件识别", detail: "病毒、蠕虫与僵尸网络" }
+          ] },
+          { id: "det-vuln", title: "漏洞追踪", detail: "跟踪公开的已知漏洞，并准备应对未知的", children: [
+            { id: "det-cve", title: "CVE 编号", detail: "追踪公开已知漏洞" },
+            { id: "det-cvss", title: "CVSS 评分", detail: "评估漏洞严重程度" },
+            { id: "det-zeroday", title: "零日攻击（Zero-Day）", detail: "防御未知漏洞：厂商来不及修复之前就被利用，只能靠纵深防御和异常检测" }
+          ] }
+        ] },
         { id: "response", title: "监控与事件响应", detail: "发现、控制与恢复", children: [
           { id: "audit", title: "审计日志、告警、Trace 与关联 ID" },
           { id: "contain", title: "吊销 Token、隔离服务、恢复业务" },
-          { id: "recovery", title: "备份、灾难恢复与事后复盘" }
+          { id: "recovery", title: "备份、灾难恢复与事后复盘" },
+          { id: "resp-emergency", title: "应急处置流程", detail: "快速隔离受感染系统，防止扩散" },
+          { id: "resp-disclosure", title: "漏洞披露与赏金计划（Bug Bounty）", detail: "给外部研究者一条合法的报告渠道，并给予奖励" },
+          { id: "resp-compliance", title: "事故通报与合规整改", detail: "按要求向相关方通报，并落实整改" }
         ] }
       ]
     },
@@ -116,6 +180,10 @@ const sampleTree: MindNode = {
         ] },
         { id: "sw-csrf", title: "跨站请求伪造（CSRF）", detail: "诱骗用户在另一个网站上执行命令", facts: [{ label: "GET 的风险", value: "如果「立即购买」只是一个 GET 链接，一次点击就能下单；攻击者放一个 <img src=\"…\">，浏览器会自动发出这个 GET 请求" }, { label: "POST 也不安全", value: "表单里带 hidden 值会让程序员误以为安全；攻击者在自己的网站放同样的表单，再加一行 document.forms[0].submit() 就能自动提交" }, { label: "本质", value: "诱骗用户去执行另一个网站上的命令" }, { label: "CSRF token", value: "服务器为每个用户生成一个秘密值，提交时服务器验证令牌与预期一致；通常放在 HTTP 头里提交" }] },
         { id: "sw-ace", title: "任意代码执行（ACE）", detail: "执行了软件本不该执行的代码", facts: [{ label: "缓冲区溢出", value: "输入压垮软件，溢出到内存的其他区域，使程序出错；比如软件预期很短的输入，用户却输入了极长的内容" }, { label: "栈溢出", value: "类似的威胁，可以借溢出来插入并执行恶意代码" }, { label: "用途", value: "破解或绕过软件的注册与付费；也可用于逆向工程，看代码是如何运作的" }] },
+        { id: "sw-secure-coding", title: "安全编码实践", detail: "在写代码的日常里把常见漏洞堵住", children: [
+          { id: "sw-sc-input", title: "输入验证与过滤", detail: "防止注入攻击：对所有外部输入做校验、转义或参数化" },
+          { id: "sw-sc-patch", title: "漏洞修补与安全更新", detail: "及时升级依赖和运行环境，修补已公开的漏洞" }
+        ] },
         { id: "supply", title: "依赖与供应链安全", detail: "构建、依赖与交付", children: [
           { id: "dependency", title: "依赖漏洞与第三方组件" },
           { id: "cicd", title: "CI/CD 安全与 Secret 管理" },
@@ -206,9 +274,10 @@ const sampleTree: MindNode = {
 
 export const SAMPLE: Omit<TopicDocument, "format" | "version"> = {
   title: "CS50 网络安全导论",
-  intro: "按 CS50 网络安全导论的五个主题整理：账号、数据、系统、软件、隐私，另加一个 Agent 安全分支（依据 OWASP《Securing Agentic Applications V2》）。目标不是成为安全专家，而是识别风险、设计防护、写出安全代码，并在出问题时控制影响范围。",
+  intro: "按 CS50 网络安全导论的五个主题整理：账号、数据、系统、软件、隐私，另加「安全架构基础」（原则、CIA、角色与工具）和 Agent 安全两个分支（依据 OWASP《Securing Agentic Applications V2》）。目标不是成为安全专家，而是识别风险、设计防护、写出安全代码，并在出问题时控制影响范围。",
   sources: [
     { title: "roadmap.sh Cyber Security Roadmap", url: "https://roadmap.sh/cyber-security" },
+    { title: "NotebookLM 思维导图：企业网络安全架构（安全架构基础、端点安全、威胁检测等分支来源）", url: "" },
     { title: "OWASP Top 10:2025", url: "https://owasp.org/Top10/2025/" },
     { title: "CS50 网络安全导论 · 第 0 讲：Securing Accounts", url: "https://cs50.harvard.edu/cybersecurity/notes/0/" },
     { title: "CS50 网络安全导论 · 第 1 讲：Securing Data", url: "https://cs50.harvard.edu/cybersecurity/notes/1/" },

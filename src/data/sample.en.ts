@@ -2,8 +2,49 @@ import type { MindNode, TopicDocument } from "../types";
 
 /** English edition of the built-in topic. Node ids, sides and colours must stay identical to `sample.ts`. */
 const sampleTree: MindNode = {
-  id: "root", title: "Cybersecurity Learning Map", kicker: "CS50 · CYBERSECURITY", detail: "Accounts, data, systems, software and privacy, plus agent security: six dimensions", color: "#148fa0",
+  id: "root", title: "Cybersecurity Learning Map", kicker: "CS50 · CYBERSECURITY", detail: "Security fundamentals, accounts, data, systems, software and privacy, plus agent security: seven dimensions", color: "#148fa0",
   children: [
+    {
+      id: "foundations", side: "right", title: "Security architecture fundamentals", kicker: "FOUNDATIONS", detail: "Principles, the CIA triad, team roles and basic tools: where enterprise network security architecture starts", color: "#a8892a",
+      children: [
+        { id: "fd-principles", title: "Five architecture principles", detail: "The five principles to come back to when designing enterprise security", children: [
+          { id: "fd-p-first", title: "Security first", detail: "Build a resilient defense: security is where design starts, not a patch added afterwards" },
+          { id: "fd-p-depth", title: "Defense in depth", detail: "Multiple layers of defense: when one layer fails, others are still in the way" },
+          { id: "fd-p-least", title: "Least privilege", detail: "Limit the scope of access: grant only what the task needs" },
+          { id: "fd-p-failsafe", title: "Fail-safe", detail: "Default-deny: when something errors or cannot be judged, refuse rather than allow" },
+          { id: "fd-p-simple", title: "Keep the design simple", detail: "Reduce complexity: simpler designs are easier to audit and hide fewer surprise flaws" }
+        ] },
+        { id: "fd-mistakes", title: "Common architecture mistakes", detail: "Practices that look reasonable but plant future problems", children: [
+          { id: "fd-m-obscurity", title: "Security through obscurity", detail: "Relying on hidden implementation details; once they are discovered, the protection is gone" },
+          { id: "fd-m-single", title: "Over-reliance on a single defense layer", detail: "Depending on one firewall or one technique; if it is bypassed, there is no fallback" },
+          { id: "fd-m-usability", title: "Ignoring the usability and security trade-off", detail: "Controls that are too strict push people to work around them; security and ease of use must be balanced" }
+        ] },
+        { id: "fd-cia", title: "The CIA triad", detail: "Confidentiality, integrity, availability: what any security measure is protecting", children: [
+          { id: "fd-confidentiality", title: "Confidentiality", detail: "Only authorized people can see the data", children: [
+            { id: "fd-c-encrypt", title: "Data encryption", detail: "Protect data in transit and at rest" },
+            { id: "fd-c-access", title: "Access control", detail: "Prevent unauthorized viewing" }
+          ] },
+          { id: "fd-integrity", title: "Integrity", detail: "Data has not been changed without authorization", children: [
+            { id: "fd-i-sign", title: "Digital signatures", detail: "Verify the authenticity of data" },
+            { id: "fd-i-tamper", title: "Tamper-detection mechanisms", detail: "Detect changes to data" }
+          ] },
+          { id: "fd-availability", title: "Availability", detail: "Services and data are usable when needed", children: [
+            { id: "fd-a-ddos", title: "DDoS resistance", detail: "Keep services running" },
+            { id: "fd-a-redundancy", title: "Redundancy and backups", detail: "Cope with the threat of outages" }
+          ] }
+        ] },
+        { id: "fd-roles", title: "Security team roles", detail: "Three divisions of labor: attack, defend, advise", children: [
+          { id: "fd-red", title: "Red team", detail: "Simulated attacks and penetration testing: find the gaps in the defenses from an attacker's point of view" },
+          { id: "fd-blue", title: "Blue team", detail: "System defense and incident response: monitor, harden, and handle incidents when they happen" },
+          { id: "fd-advisor", title: "Security advisor", detail: "Architecture review and compliance audits: look at overall security from an outside or cross-team view" }
+        ] },
+        { id: "fd-tools", title: "Core security tools", detail: "Basic tools every enterprise environment uses", children: [
+          { id: "fd-t-firewall", title: "Firewall", detail: "Block illegitimate network traffic" },
+          { id: "fd-t-av", title: "Antivirus software", detail: "Detect and remove malware" },
+          { id: "fd-t-scanner", title: "Security scanners", detail: "Port scanning and vulnerability probing" }
+        ] }
+      ]
+    },
     {
       id: "acct", side: "left", title: "Account security", kicker: "ACCOUNTS", detail: "Prove who you are, grant only what is needed", color: "#2f8b68",
       children: [
@@ -81,10 +122,33 @@ const sampleTree: MindNode = {
           { id: "container", title: "Image security, Kubernetes RBAC and Secrets" },
           { id: "storage", title: "Cloud storage permissions and supply chain security" }
         ] },
+        { id: "endpoint", title: "Endpoint security", detail: "Laptops, phones, servers: every device on the network is a potential way in", children: [
+          { id: "ep-why", title: "Why endpoints matter", detail: "The front door of IT operations: the entry point into the corporate network; once it falls, the attacker is inside" },
+          { id: "ep-defense", title: "Protection strategies", detail: "Keep the impact of one compromised device as small as possible", children: [
+            { id: "ep-sandbox", title: "Device sandboxing", detail: "Limit what applications are allowed to do" },
+            { id: "ep-fde", title: "Full-disk encryption (FDE)", detail: "Protect data at rest" },
+            { id: "ep-monitor", title: "Endpoint monitoring and automatic updates", detail: "Continuously watch device behavior and install patches automatically" }
+          ] }
+        ] },
+        { id: "detection", title: "Threat detection", detail: "Spot attacks in progress, and the vulnerabilities already known", children: [
+          { id: "det-tech", title: "Detection techniques", detail: "Find anomalies in traffic, ports and hosts", children: [
+            { id: "det-traffic", title: "Traffic auditing", detail: "Monitor abnormal network behavior" },
+            { id: "det-portscan", title: "Port-scan detection", detail: "Spot unauthorized probing" },
+            { id: "det-malware", title: "Malware identification", detail: "Viruses, worms and botnets" }
+          ] },
+          { id: "det-vuln", title: "Vulnerability tracking", detail: "Follow publicly known vulnerabilities, and prepare for unknown ones", children: [
+            { id: "det-cve", title: "CVE identifiers", detail: "Track publicly known vulnerabilities" },
+            { id: "det-cvss", title: "CVSS scores", detail: "Assess how severe a vulnerability is" },
+            { id: "det-zeroday", title: "Zero-day attacks", detail: "Defend against unknown vulnerabilities: exploited before the vendor can fix them, so only defense in depth and anomaly detection help" }
+          ] }
+        ] },
         { id: "response", title: "Monitoring & incident response", detail: "Detect, contain and recover", children: [
           { id: "audit", title: "Audit logs, alerts, tracing and correlation IDs" },
           { id: "contain", title: "Revoke tokens, isolate services, restore operations" },
-          { id: "recovery", title: "Backups, disaster recovery and post-incident review" }
+          { id: "recovery", title: "Backups, disaster recovery and post-incident review" },
+          { id: "resp-emergency", title: "Emergency response procedure", detail: "Quickly isolate infected systems to stop the spread" },
+          { id: "resp-disclosure", title: "Vulnerability disclosure and bug bounty", detail: "Give outside researchers a legitimate way to report, and reward them" },
+          { id: "resp-compliance", title: "Incident notification and compliance remediation", detail: "Notify the relevant parties as required, and carry out the remediation" }
         ] }
       ]
     },
@@ -117,6 +181,10 @@ const sampleTree: MindNode = {
         ] },
         { id: "sw-csrf", title: "Cross-site request forgery (CSRF)", detail: "Tricking a user into executing commands on another website", facts: [{ label: "Risk of GET", value: "If \"Buy Now\" is just a GET link, one click places the order; an attacker can put in an <img src=\"…\"> and the browser sends that GET request automatically" }, { label: "POST is not safe either", value: "A hidden value in the form can make a programmer feel safe; an attacker puts the same form on their own site plus one line, document.forms[0].submit(), to submit it automatically" }, { label: "The essence", value: "Tricking a user into executing commands on another website" }, { label: "CSRF token", value: "The server generates a secret value for each user and checks that the token submitted matches the one expected; usually sent in an HTTP header" }] },
         { id: "sw-ace", title: "Arbitrary code execution (ACE)", detail: "Executing code that is not part of the software's intended code", facts: [{ label: "Buffer overflow", value: "Input overwhelms the software and spills into other areas of memory, making the program malfunction; for example it expects short input and gets a massive one" }, { label: "Stack overflow", value: "A similar threat; the overflow can be used to insert and execute malicious code" }, { label: "Uses", value: "Cracking or bypassing registration and payment for software; also reverse engineering to see how code works" }] },
+        { id: "sw-secure-coding", title: "Secure coding practices", detail: "Close off the common vulnerabilities in everyday coding", children: [
+          { id: "sw-sc-input", title: "Input validation and filtering", detail: "Prevent injection attacks: validate, escape or parameterize all external input" },
+          { id: "sw-sc-patch", title: "Vulnerability patching and security updates", detail: "Promptly upgrade dependencies and runtimes to fix published vulnerabilities" }
+        ] },
         { id: "supply", title: "Dependencies & supply chain security", detail: "Build, dependencies and delivery", children: [
           { id: "dependency", title: "Vulnerable dependencies and third-party components" },
           { id: "cicd", title: "CI/CD security and secret management" },
@@ -207,9 +275,10 @@ const sampleTree: MindNode = {
 
 export const SAMPLE_EN: Omit<TopicDocument, "format" | "version"> = {
   title: "CS50 Cybersecurity",
-  intro: "Organised around the five themes of CS50 Cybersecurity: accounts, data, systems, software and privacy, plus an agent security branch based on OWASP's Securing Agentic Applications V2. The goal is not to become a security expert but to spot risks, design defenses, write secure code, and limit the damage when something goes wrong.",
+  intro: "Organised around the five themes of CS50 Cybersecurity: accounts, data, systems, software and privacy, plus a security architecture fundamentals branch (principles, CIA, roles and tools) and an agent security branch based on OWASP's Securing Agentic Applications V2. The goal is not to become a security expert but to spot risks, design defenses, write secure code, and limit the damage when something goes wrong.",
   sources: [
     { title: "roadmap.sh Cyber Security Roadmap", url: "https://roadmap.sh/cyber-security" },
+    { title: "NotebookLM mind map: Enterprise Network Security Architecture (source of the fundamentals, endpoint, detection branches)", url: "" },
     { title: "OWASP Top 10:2025", url: "https://owasp.org/Top10/2025/" },
     { title: "CS50's Introduction to Cybersecurity · Lecture 0: Securing Accounts", url: "https://cs50.harvard.edu/cybersecurity/notes/0/" },
     { title: "CS50's Introduction to Cybersecurity · Lecture 1: Securing Data", url: "https://cs50.harvard.edu/cybersecurity/notes/1/" },
