@@ -313,3 +313,50 @@ body.is-resizing-detail { cursor: col-resize; -webkit-user-select: none; user-se
   .detail-resizer { display: none; }
   .detail { position: fixed; z-index: 35; left: 0; right: 0; bottom: 0; width: auto; height: auto; max-height: 55vh; flex-basis: auto; border-left: 0; border-top: 1px solid var(--chrome-line); box-shadow: var(--shadow); }
 }
+
+/* ---------- review: recall mode, marks, weekly dialog ---------- */
+.recall-bar { top: 14px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 8px 6px 14px; border: 1px solid var(--cyan); border-radius: 6px; background: var(--surface); box-shadow: var(--shadow); font-size: 13px; }
+.recall-bar[hidden] { display: none; }
+.recall-progress { font-weight: 800; font-variant-numeric: tabular-nums; }
+.recall-hint { color: var(--muted); font-size: 12px; }
+.recall-bar button { padding: 4px 10px; font-size: 12px; }
+body:has(.recall-bar:not([hidden])) .focus-bar { top: 64px; }
+
+/* a covered node: shape and place are visible, the words are not */
+.graph-node.is-masked { border-style: dashed; border-left-style: solid; background: rgba(237, 240, 235, .97); box-shadow: none; }
+.graph-node.is-masked .node-title { color: #9aaaa7; letter-spacing: .1em; }
+.graph-node.is-masked .node-kicker { color: #9aaaa7; }
+.node-badge { position: absolute; right: 10px; bottom: 9px; width: 10px; height: 10px; border-radius: 50%; }
+.is-ok > .node-badge { background: #2f8b68; }
+.is-weak > .node-badge { background: #c8463c; }
+.graph-node.is-weak { border-color: #c8463c; border-left-color: var(--node-color, var(--cyan)); }
+.node-marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.node-marks button, .review-actions button { padding: 3px 9px; font-size: 12px; font-weight: 700; line-height: 1.5; }
+.node-marks [data-mark="ok"][aria-pressed="true"], .review-actions [data-mark="ok"][aria-pressed="true"] { border-color: #2f8b68; color: #fff; background: #2f8b68; }
+.node-marks [data-mark="weak"][aria-pressed="true"], .review-actions [data-mark="weak"][aria-pressed="true"] { border-color: #c8463c; color: #fff; background: #c8463c; }
+
+.review-box { margin: 14px 0 0; padding: 10px 12px; border: 1px solid #dbe3df; border-radius: 6px; background: #f3f6f2; }
+.review-actions { display: flex; gap: 6px; }
+.review-meta { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+.weekly-dialog { width: min(520px, 94vw); }
+.weekly-body { padding: 18px 22px 22px; overflow-y: auto; }
+.weekly-lead { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.weekly-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 16px; }
+.weekly-stats > div { padding: 10px; border: 1px solid #dbe3df; border-radius: 6px; background: #f3f6f2; }
+.weekly-stats dt { color: #718087; font-size: 11px; line-height: 1.4; }
+.weekly-stats dd { margin: 4px 0 0; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.weekly-empty { margin: 0 0 16px; padding: 10px 12px; border-radius: 6px; color: var(--muted); background: #e6eeeb; font-size: 13px; line-height: 1.6; }
+.weekly-actions { display: flex; flex-direction: column; gap: 8px; }
+.weekly-actions button { justify-content: center; text-align: center; }
+.weekly-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.weekly-list { margin-top: 16px; font-size: 13px; }
+.weekly-list summary { cursor: pointer; color: var(--muted); }
+.weekly-list ul { margin: 10px 0 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+.weekly-list li { display: flex; flex-direction: column; gap: 2px; padding: 6px 0 6px 10px; border-left: 3px solid #2f8b68; border-bottom: 1px solid #eef1ec; line-height: 1.4; }
+.weekly-list li.is-weak { border-left-color: #c8463c; }
+.weekly-list small { color: #718087; font-size: 11px; }
+.weekly-spoiler { margin: 8px 0 0; color: #718087; font-size: 12px; }
+@media (max-width: 560px) {
+  .weekly-stats { grid-template-columns: repeat(2, 1fr); }
+}

@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import type { Graph, NodeInfo } from "../graph/graph";
+import { REVIEW_WEEKS, isConsolidated, type Mark, type NodeRecord } from "../model/review";
 import { $, clamp, closest, esc, linkOnly } from "../util";
 
 const WIDTH_KEY = "mindmap.detailWidth.v1";
@@ -26,16 +27,39 @@ function saveWidth(width: number): void {
   }
 }
 
+/** What the panel needs from the review state: a node's record, and a way to mark it. */
+export interface DetailReview {
+  recordOf(id: string): NodeRecord | undefined;
+  mark(id: string, status: Mark): void;
+}
+
 /** Right-hand panel with the selected node's explanation, key facts and sub-topics. */
-export function createDetail(graph: Graph) {
+export function createDetail(graph: Graph, review: DetailReview) {
   const panel = $("#detail");
   const body = $("#detail-body");
+
+  function reviewHTML(id: string): string {
+    const record = review.recordOf(id);
+    const pressed = (status: Mark): string => `aria-pressed="${record?.status === status}"`;
+    const meta = !record
+      ? t("review.notMarked")
+      : isConsolidated(record)
+        ? t("review.consolidated", { weeks: REVIEW_WEEKS })
+        : t("review.meta", { learned: record.learned, last: record.last, n: record.reviews, weeks: REVIEW_WEEKS });
+    return (
+      `<div class="review-box" data-review="${esc(id)}"><div class="review-actions">` +
+      `<button type="button" data-mark="ok" ${pressed("ok")}>${esc(t("review.markOk"))}</button>` +
+      `<button type="button" data-mark="weak" ${pressed("weak")}>${esc(t("review.markWeak"))}</button></div>` +
+      `<p class="review-meta">${esc(meta)}</p></div>`
+    );
+  }
 
   function html({ node, path, children }: NodeInfo): string {
     const parts: string[] = [];
     if (node.kicker) parts.push(`<p class="detail-kicker">${esc(node.kicker)}</p>`);
     parts.push(`<h2 class="detail-title">${esc(node.title)}</h2>`);
     if (path.length) parts.push(`<p class="detail-path">${path.map(p => esc(p.title)).join(" › ")}</p>`);
+    if (node.id !== graph.rootId()) parts.push(reviewHTML(node.id));
     if (node.detail) parts.push(`<p class="detail-text">${esc(node.detail)}</p>`);
     if (node.facts?.length) {
       const value = (text: string): string => {
@@ -109,6 +133,12 @@ export function createDetail(graph: Graph) {
 
   $("#detail-close").addEventListener("click", () => graph.select(null));
   body.addEventListener("click", event => {
+    const markEl = closest(event, "[data-mark]");
+    const reviewId = closest(event, "[data-review]")?.dataset.review;
+    if (markEl && reviewId) {
+      review.mark(reviewId, markEl.dataset.mark === "ok" ? "ok" : "weak");
+      return;
+    }
     const id = closest(event, "[data-focus]")?.dataset.focus;
     if (id) graph.focusNode(id, { select: true });
   });
