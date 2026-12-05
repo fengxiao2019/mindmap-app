@@ -1,4 +1,5 @@
 import type { MindNode, TopicDocument } from "../types";
+import { withResources } from "./resources";
 
 /** English edition of the built-in topic. Node ids, sides and colours must stay identical to `sample.ts`. */
 const sampleTree: MindNode = {
@@ -52,9 +53,9 @@ const sampleTree: MindNode = {
         { id: "acct-nist", title: "NIST password guidance", detail: "Recommendations from the US National Institute of Standards and Technology (paraphrased in the lecture)", facts: [{ label: "Length", value: "Memorized secrets (passwords) should be at least 8 characters" }, { label: "Characters", value: "Verifiers should allow all printable ASCII characters and Unicode symbols, up to 64 characters" }, { label: "Check against lists", value: "Verifiers should compare candidate passwords with dictionary words, repeated sequences, breached-password lists and context-specific words" }, { label: "Password hints", value: "Unauthenticated people should not be able to see password hints" }, { label: "Periodic changes", value: "Passwords should not have to be changed periodically" }, { label: "Failed attempts", value: "Limit failed authentication attempts and lock out potential attackers" }] },
         { id: "auth", title: "Authentication & authorization", detail: "Identity, permissions and least privilege", facts: [{ label: "Video", value: "https://www.youtube.com/watch?v=iX8g4LqF8p8" }], children: [
           { id: "mfa", title: "Multi-factor authentication (MFA): password + authenticator / hardware key", detail: "2FA / MFA: require several different kinds of proof at once", facts: [{ label: "Knowledge", value: "Something only you know" }, { label: "Possession", value: "An item or device only an authorized user has" }, { label: "Inherence", value: "Something only you can provide, such as a fingerprint, face or other biometric" }] },
-          { id: "rbac", title: "RBAC, ABAC and least privilege" },
-          { id: "access", title: "Horizontal and vertical privilege escalation" },
-          { id: "token", title: "Token expiry, revocation and refresh" }
+          { id: "rbac", title: "RBAC, ABAC and least privilege", detail: "RBAC grants access by role, ABAC by attributes of the user, resource and environment; both follow least privilege: only the access a task actually needs" },
+          { id: "access", title: "Horizontal and vertical privilege escalation", detail: "Horizontal: reaching another user's data at the same level (e.g. changing an ID in the URL to see someone else's order); vertical: a normal user performing admin-only actions; the fix is to check resource ownership and role on the server for every request" },
+          { id: "token", title: "Token expiry, revocation and refresh", detail: "Give tokens a short lifetime and renew them with a refresh token; they must be revocable when a user logs out or an account is stolen; self-contained tokens such as JWTs are hard to revoke, so pair them with a denylist or very short expiry" }
         ] },
         { id: "acct-otp", title: "One-time passwords (OTP)", detail: "One-use codes from a token device or an app", facts: [{ label: "Sources", value: "A special key fob or device, but often a device or app" }, { label: "SMS OTP", value: "Easily fooled by SIM swapping: an attacker obtains and clones your SIM card and gets your text messages" }, { label: "More secure", value: "An authenticator app on a secure device, such as your phone" }] },
         { id: "acct-attacks", title: "Common account attacks", detail: "Technical attacks and social engineering side by side", children: [
@@ -108,19 +109,19 @@ const sampleTree: MindNode = {
         ] },
         { id: "net-av", title: "Antivirus", detail: "Detects viruses and, hopefully, removes them", facts: [{ label: "Automatic updates", value: "Must be enabled to fix security holes in earlier versions of the software" }, { label: "Zero-day attacks", value: "Exploit unknown vulnerabilities before the vendor has had a chance to fix them; you can be hit even with antivirus installed" }] },
         { id: "threat", title: "Threat modeling", detail: "Identify assets, boundaries and attackers", children: [
-          { id: "assets", title: "Assets, trust boundaries and attackers" },
-          { id: "stride", title: "Analyzing attack paths with STRIDE" },
-          { id: "risk", title: "Assessing risk and designing mitigations" }
+          { id: "assets", title: "Assets, trust boundaries and attackers", detail: "First list what needs protecting (data, accounts, services), then draw the trust boundaries (where data enters and which zones of different trust it crosses), and work out who would attack, with what capability and motive" },
+          { id: "stride", title: "Analyzing attack paths with STRIDE", detail: "STRIDE is a checklist of six threat types: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege; walk the data-flow diagram and check each step against each type" },
+          { id: "risk", title: "Assessing risk and designing mitigations", detail: "Rank each threat by likelihood and impact and deal with the highest risks first; for each, choose to mitigate, transfer, accept or avoid it, and record the residual risk" }
         ] },
         { id: "architecture", title: "Secure architecture", detail: "Boundaries, isolation and zero trust", children: [
-          { id: "network", title: "Network segmentation, security boundaries and zero trust" },
-          { id: "gateway", title: "API Gateway, WAF, rate limiting and replay protection" },
-          { id: "service-auth", title: "Service-to-service authentication, authorization and key management" }
+          { id: "network", title: "Network segmentation, security boundaries and zero trust", detail: "Split the network into zones by sensitivity (public, application, database, management) and control traffic between them with firewalls or security groups; zero trust never trusts a request just for being on the internal network, and verifies identity and device every time" },
+          { id: "gateway", title: "API Gateway, WAF, rate limiting and replay protection", detail: "An API Gateway handles authentication, routing and rate limiting in one place; a WAF filters common web attacks; rate limits stop brute force and DDoS; replay protection uses a timestamp plus a one-time nonce so a captured request cannot be sent again" },
+          { id: "service-auth", title: "Service-to-service authentication, authorization and key management", detail: "Services should not trust each other by default: authenticate with mTLS or short-lived tokens, grant each service identity only the calls it needs; keep keys in a dedicated key-management system and rotate them, never in code" }
         ] },
         { id: "cloud", title: "Cloud & containers", detail: "Cloud platforms and runtime environments", children: [
-          { id: "iam", title: "IAM, VPC, Security Group" },
-          { id: "container", title: "Image security, Kubernetes RBAC and Secrets" },
-          { id: "storage", title: "Cloud storage permissions and supply chain security" }
+          { id: "iam", title: "IAM, VPC, Security Group", detail: "IAM decides who can do what to which resource, granted by least privilege; a VPC is an isolated private network in the cloud; a Security Group is an instance-level virtual firewall that denies inbound traffic by default and opens only the ports and sources you need" },
+          { id: "container", title: "Image security, Kubernetes RBAC and Secrets", detail: "Use trusted base images, scan them for vulnerabilities and do not run as root; Kubernetes RBAC limits who can act on which resources; Secrets are only base64-encoded by default, so turn on encryption at rest and restrict who can read them" },
+          { id: "storage", title: "Cloud storage permissions and supply chain security", detail: "Keep storage buckets private by default so they are not accidentally made publicly readable or writable, and access them with least-privilege policies and temporary credentials; supply chain security means the images, packages and build environment you depend on can also be poisoned, so verify their source and integrity" }
         ] },
         { id: "endpoint", title: "Endpoint security", detail: "Laptops, phones, servers: every device on the network is a potential way in", children: [
           { id: "ep-why", title: "Why endpoints matter", detail: "The front door of IT operations: the entry point into the corporate network; once it falls, the attacker is inside" },
@@ -143,9 +144,9 @@ const sampleTree: MindNode = {
           ] }
         ] },
         { id: "response", title: "Monitoring & incident response", detail: "Detect, contain and recover", children: [
-          { id: "audit", title: "Audit logs, alerts, tracing and correlation IDs" },
-          { id: "contain", title: "Revoke tokens, isolate services, restore operations" },
-          { id: "recovery", title: "Backups, disaster recovery and post-incident review" },
+          { id: "audit", title: "Audit logs, alerts, tracing and correlation IDs", detail: "Audit logs record who did what to what and when, and must be tamper-resistant; alerts turn anomalies into actionable notifications; tracing and correlation IDs tie one request's logs across services together so an attack path can be reconstructed" },
+          { id: "contain", title: "Revoke tokens, isolate services, restore operations", detail: "Once an incident is confirmed, limit the damage first: revoke stolen tokens and keys, isolate the affected services from the network, then restore operations in priority order; the order is stop the bleeding, recover, then find the root cause" },
+          { id: "recovery", title: "Backups, disaster recovery and post-incident review", detail: "Take backups regularly, store them off-site and rehearse restoring them, or they are as good as none; a disaster recovery plan sets a recovery time objective (RTO) and recovery point objective (RPO); a post-incident review blames no one and records root causes and improvements" },
           { id: "resp-emergency", title: "Emergency response procedure", detail: "Quickly isolate infected systems to stop the spread" },
           { id: "resp-disclosure", title: "Vulnerability disclosure and bug bounty", detail: "Give outside researchers a legitimate way to report, and reward them" },
           { id: "resp-compliance", title: "Incident notification and compliance remediation", detail: "Notify the relevant parties as required, and carry out the remediation" }
@@ -186,9 +187,9 @@ const sampleTree: MindNode = {
           { id: "sw-sc-patch", title: "Vulnerability patching and security updates", detail: "Promptly upgrade dependencies and runtimes to fix published vulnerabilities" }
         ] },
         { id: "supply", title: "Dependencies & supply chain security", detail: "Build, dependencies and delivery", children: [
-          { id: "dependency", title: "Vulnerable dependencies and third-party components" },
-          { id: "cicd", title: "CI/CD security and secret management" },
-          { id: "testing", title: "SAST, DAST and API security testing" },
+          { id: "dependency", title: "Vulnerable dependencies and third-party components", detail: "Most of a project's code comes from third-party dependencies, and their known vulnerabilities become yours; scan dependencies continuously, pin versions and upgrade promptly" },
+          { id: "cicd", title: "CI/CD security and secret management", detail: "A CI/CD pipeline touches code, secrets and production, so it is a high-value target itself: limit who can change it, keep secrets in the platform's secret store rather than the repo, never print them in logs, and use least-privilege temporary credentials" },
+          { id: "testing", title: "SAST, DAST and API security testing", detail: "SAST analyzes source code and finds problems while coding; DAST scans the running application as a black box; API security testing specifically checks authentication, privilege checks and input handling; they complement each other, so run them automatically in CI" },
           { id: "sw-opensource", title: "Open-source software", detail: "Code is published for anyone to audit", facts: [{ label: "How", value: "The code is published online for anyone to see" }, { label: "Benefit", value: "You can audit the code and reduce security threats" }, { label: "Limit", value: "Open-source software is still vulnerable to attacks" }] },
           { id: "sw-closedsource", title: "Closed-source software", detail: "Code is not public, so it may be harder for attackers to exploit", facts: [{ label: "Trait", value: "The code is not available to the public" }, { label: "Trade-off", value: "Open source has thousands of eyes looking for vulnerabilities; closed source hides the code from public view" }] },
           { id: "sw-appstore", title: "App stores", detail: "Operators such as Google and Apple screen submitted code", facts: [{ label: "Screening", value: "The operator checks submitted code for adversarial intent" }, { label: "Signing", value: "Only software signed by authorized developers is accepted, and the store signs software with a digital signature, so the operating system can ensure only authorized, signed software is installed" }, { label: "Compared with", value: "Installing only authorized software protects you far more than installing from any developer" }] },
@@ -295,5 +296,5 @@ export const SAMPLE_EN: Omit<TopicDocument, "format" | "version"> = {
     { title: "Video: Guide to Architect Secure AI Agents", url: "https://www.youtube.com/watch?v=UMYtqHptYvA" },
     { title: "Book list: Best AI Security Books (incl. The Developer's Playbook for LLM Security)", url: "https://www.practical-devsecops.com/best-ai-security-books/" }
   ],
-  tree: sampleTree
+  tree: withResources(sampleTree, "en")
 };

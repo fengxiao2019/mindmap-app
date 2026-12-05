@@ -1,4 +1,5 @@
 import type { MindNode, TopicDocument } from "../types";
+import { withResources } from "./resources";
 
 const sampleTree: MindNode = {
   id: "root", title: "网络安全学习地图", kicker: "CS50 · CYBERSECURITY", detail: "安全架构基础、账号、数据、系统、软件、隐私，再加 Agent 安全，七个维度", color: "#148fa0",
@@ -51,9 +52,9 @@ const sampleTree: MindNode = {
         { id: "acct-nist", title: "NIST 密码建议", detail: "美国国家标准与技术研究院给出的账号保护建议（讲义为意译）", facts: [{ label: "长度", value: "记忆型秘密（密码）至少 8 个字符" }, { label: "字符", value: "校验方应允许所有可打印的 ASCII 字符和 Unicode 符号，长度可达 64 个字符" }, { label: "对照黑名单", value: "校验方应把候选密码与字典词、重复序列、已泄露的密码列表和与上下文相关的词做比对" }, { label: "密码提示", value: "不应让未认证的人看到密码提示" }, { label: "定期更换", value: "不应要求定期更换密码" }, { label: "失败次数", value: "应限制认证失败的次数，并锁定潜在的攻击者" }] },
         { id: "auth", title: "认证与授权", detail: "身份、权限与最小权限", facts: [{ label: "参考视频", value: "https://www.youtube.com/watch?v=iX8g4LqF8p8" }], children: [
           { id: "mfa", title: "多因素认证（MFA）：密码 + 验证器 / 硬件密钥", detail: "2FA / MFA：同时要求多种互不相同的证明", facts: [{ label: "知识", value: "只有你知道的东西" }, { label: "持有", value: "只有授权用户才持有的物品或设备" }, { label: "固有", value: "只有你本人才能提供的因素，比如指纹、面容或其他生物特征" }] },
-          { id: "rbac", title: "RBAC、ABAC 与最小权限" },
-          { id: "access", title: "水平越权、垂直越权" },
-          { id: "token", title: "Token 过期、撤销与刷新" }
+          { id: "rbac", title: "RBAC、ABAC 与最小权限", detail: "RBAC 按角色授权，ABAC 按用户、资源、环境等属性判断；两者都以最小权限为准，只给完成任务所必需的访问范围" },
+          { id: "access", title: "水平越权、垂直越权", detail: "水平越权：访问同级别其他用户的数据（比如改 URL 里的 ID 看别人的订单）；垂直越权：普通用户执行管理员才有的操作；对策是每次请求都在服务端校验资源归属和角色" },
+          { id: "token", title: "Token 过期、撤销与刷新", detail: "令牌设较短的有效期，到期靠刷新令牌续期；用户退出或账号被盗时要能主动吊销；JWT 这类自包含的令牌难以撤销，需要黑名单或短有效期配合" }
         ] },
         { id: "acct-otp", title: "一次性密码（OTP）", detail: "来自令牌设备或应用的一次性口令", facts: [{ label: "来源", value: "可以是专用的密钥牌 / 设备，也常常来自设备或 App" }, { label: "短信 OTP", value: "很容易被 SIM 卡交换（SIM swapping）攻击骗过：攻击者获取并克隆你的 SIM 卡，拿到你的短信" }, { label: "更安全", value: "来自安全设备上的验证器应用，比如手机上的身份验证 App" }] },
         { id: "acct-attacks", title: "常见账号攻击", detail: "技术手段与社会工程并存", children: [
@@ -107,19 +108,19 @@ const sampleTree: MindNode = {
         ] },
         { id: "net-av", title: "杀毒软件", detail: "检测病毒，并尽可能清除", facts: [{ label: "自动更新", value: "必须开启，才能修补旧版本软件里的安全漏洞" }, { label: "零日攻击", value: "在软件厂商来得及修复之前，利用未知漏洞发起的攻击；即使装了杀毒软件也可能中招" }] },
         { id: "threat", title: "威胁建模", detail: "识别资产、边界与攻击者", children: [
-          { id: "assets", title: "资产、信任边界与攻击者" },
-          { id: "stride", title: "使用 STRIDE 分析攻击路径" },
-          { id: "risk", title: "评估风险与设计缓解措施" }
+          { id: "assets", title: "资产、信任边界与攻击者", detail: "先列出要保护什么（数据、账号、服务），再画出信任边界（数据从哪里进来、跨过哪些信任级别不同的区域），并想清楚谁会攻击、有多大能力和动机" },
+          { id: "stride", title: "使用 STRIDE 分析攻击路径", detail: "STRIDE 是六类威胁的检查清单：伪造身份、篡改、抵赖、信息泄露、拒绝服务、权限提升；沿着数据流图，对每个环节逐类检查" },
+          { id: "risk", title: "评估风险与设计缓解措施", detail: "按可能性和影响给每个威胁排序，优先处理风险最高的；对每个威胁选择缓解、转移、接受或规避，并写明剩余风险" }
         ] },
         { id: "architecture", title: "安全架构", detail: "边界、隔离与零信任", children: [
-          { id: "network", title: "网络分区、安全边界与零信任" },
-          { id: "gateway", title: "API Gateway、WAF、限流与防重放" },
-          { id: "service-auth", title: "服务间认证、授权与密钥管理" }
+          { id: "network", title: "网络分区、安全边界与零信任", detail: "按敏感程度把网络分区（公网、应用、数据库、管理），区间用防火墙或安全组控制流量；零信任不因为「在内网」就信任，每次访问都验证身份和设备" },
+          { id: "gateway", title: "API Gateway、WAF、限流与防重放", detail: "API Gateway 统一做认证、路由和限流；WAF 过滤常见 Web 攻击；限流挡住暴力破解和 DDoS；防重放用时间戳加一次性随机数，让截获的请求不能再次使用" },
+          { id: "service-auth", title: "服务间认证、授权与密钥管理", detail: "服务之间也不能默认互信：用 mTLS 或短期令牌互相认证，按服务身份授予最小范围的调用权限；密钥放进专门的密钥管理系统并定期轮换，不写进代码" }
         ] },
         { id: "cloud", title: "云与容器", detail: "云平台和运行环境", children: [
-          { id: "iam", title: "IAM、VPC、Security Group" },
-          { id: "container", title: "镜像安全、Kubernetes RBAC 与 Secret" },
-          { id: "storage", title: "云存储权限与供应链安全" }
+          { id: "iam", title: "IAM、VPC、Security Group", detail: "IAM 管「谁能对什么资源做什么」，按最小权限授权；VPC 是云上隔离的私有网络；Security Group 是实例级的虚拟防火墙，默认拒绝入站，只开放必需的端口和来源" },
+          { id: "container", title: "镜像安全、Kubernetes RBAC 与 Secret", detail: "镜像用可信的基础镜像、扫描漏洞、不以 root 运行；Kubernetes RBAC 限制谁能操作哪些资源；Secret 默认只是 base64 编码，需要开启静态加密并限制读取权限" },
+          { id: "storage", title: "云存储权限与供应链安全", detail: "云存储桶默认私有，防止误设为公开读写，用最小权限的策略和临时凭证访问；供应链安全指所依赖的镜像、包和构建环境本身也可能被投毒，要校验来源和完整性" }
         ] },
         { id: "endpoint", title: "端点安全防护", detail: "笔记本、手机、服务器：每一台连入网络的设备都是潜在入口", children: [
           { id: "ep-why", title: "端点重要性", detail: "IT 业务前门：连接企业网络的入口，一旦失守，攻击者就进了内网" },
@@ -142,9 +143,9 @@ const sampleTree: MindNode = {
           ] }
         ] },
         { id: "response", title: "监控与事件响应", detail: "发现、控制与恢复", children: [
-          { id: "audit", title: "审计日志、告警、Trace 与关联 ID" },
-          { id: "contain", title: "吊销 Token、隔离服务、恢复业务" },
-          { id: "recovery", title: "备份、灾难恢复与事后复盘" },
+          { id: "audit", title: "审计日志、告警、Trace 与关联 ID", detail: "审计日志记录谁在何时对什么做了什么，并要防篡改；告警把异常变成可行动的通知；Trace 与关联 ID 把一次请求在多个服务里的日志串起来，便于还原攻击路径" },
+          { id: "contain", title: "吊销 Token、隔离服务、恢复业务", detail: "确认事件后先控制影响：吊销被盗的令牌和密钥，把受影响的服务隔离出网络，再按优先级恢复业务；顺序是先止损、再恢复、最后查根因" },
+          { id: "recovery", title: "备份、灾难恢复与事后复盘", detail: "备份要定期做、异地存放并演练恢复，否则等于没有；灾难恢复计划要明确恢复时间目标（RTO）和恢复点目标（RPO）；事后复盘不追究个人，只总结根因和改进项" },
           { id: "resp-emergency", title: "应急处置流程", detail: "快速隔离受感染系统，防止扩散" },
           { id: "resp-disclosure", title: "漏洞披露与赏金计划（Bug Bounty）", detail: "给外部研究者一条合法的报告渠道，并给予奖励" },
           { id: "resp-compliance", title: "事故通报与合规整改", detail: "按要求向相关方通报，并落实整改" }
@@ -185,9 +186,9 @@ const sampleTree: MindNode = {
           { id: "sw-sc-patch", title: "漏洞修补与安全更新", detail: "及时升级依赖和运行环境，修补已公开的漏洞" }
         ] },
         { id: "supply", title: "依赖与供应链安全", detail: "构建、依赖与交付", children: [
-          { id: "dependency", title: "依赖漏洞与第三方组件" },
-          { id: "cicd", title: "CI/CD 安全与 Secret 管理" },
-          { id: "testing", title: "SAST、DAST、API 安全测试" },
+          { id: "dependency", title: "依赖漏洞与第三方组件", detail: "项目里大部分代码来自第三方依赖，其中的已知漏洞会直接变成你的漏洞；用依赖扫描持续发现，锁定版本并及时升级" },
+          { id: "cicd", title: "CI/CD 安全与 Secret 管理", detail: "CI/CD 流水线能接触代码、密钥和生产环境，本身就是高价值目标：限制谁能改流水线，Secret 放在平台的保密存储里而不是仓库，日志里不打印，使用最小权限的临时凭证" },
+          { id: "testing", title: "SAST、DAST、API 安全测试", detail: "SAST 静态分析源码，在编码阶段发现问题；DAST 对运行中的应用做黑盒扫描；API 安全测试专门验证认证、越权和输入处理；三者互补，放进 CI 自动运行" },
           { id: "sw-opensource", title: "开源软件", detail: "代码公开，人人可以审计", facts: [{ label: "做法", value: "代码公开发布在网上，任何人都能查看" }, { label: "好处", value: "可以审计代码，减少安全威胁" }, { label: "局限", value: "开源软件仍然会受到攻击" }] },
           { id: "sw-closedsource", title: "闭源软件", detail: "代码不公开，可能更不容易被攻击者利用", facts: [{ label: "特点", value: "代码不对公众开放" }, { label: "权衡", value: "开源有成千上万双眼睛在找漏洞，闭源则把代码藏起来" }] },
           { id: "sw-appstore", title: "应用商店", detail: "Google、Apple 等运营方审查提交的代码", facts: [{ label: "审查", value: "运营方检查提交的代码是否怀有恶意" }, { label: "签名", value: "只接受授权开发者签名的软件，商店再用数字签名签发软件，操作系统由此确保只安装已授权、已签名的软件" }, { label: "对比", value: "只安装授权软件，比从任意开发者处安装安全得多" }] },
@@ -294,5 +295,5 @@ export const SAMPLE: Omit<TopicDocument, "format" | "version"> = {
     { title: "视频：Guide to Architect Secure AI Agents", url: "https://www.youtube.com/watch?v=UMYtqHptYvA" },
     { title: "书单：Best AI Security Books（含 The Developer's Playbook for LLM Security）", url: "https://www.practical-devsecops.com/best-ai-security-books/" }
   ],
-  tree: sampleTree
+  tree: withResources(sampleTree, "zh")
 };
