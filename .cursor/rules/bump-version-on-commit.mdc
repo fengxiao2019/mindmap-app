@@ -1,0 +1,38 @@
+---
+description: Every commit bumps the version (package.json, package-lock.json) and records it in CHANGELOG.md
+alwaysApply: true
+---
+
+# Bump the version on every commit
+
+Before running `git commit`, bump the version and log the change. Put it in the **same commit** as the code change, never in a follow-up.
+
+## 1. Pick the bump (semver)
+
+| Change | Bump | Example |
+| --- | --- | --- |
+| Breaking change to the JSON format, storage keys or behavior users rely on | major (while `0.x`: minor) | `0.2.0` → `0.3.0` |
+| New feature or user-visible improvement | minor | `0.2.0` → `0.3.0` |
+| Bug fix, docs, tests, refactor, chores | patch | `0.2.0` → `0.2.1` |
+
+If a commit mixes kinds, use the highest one.
+
+## 2. Update every place the version lives
+
+- `package.json` → `"version"`
+- `package-lock.json` → the top-level `"version"` **and** `packages[""].version` (both lines)
+
+## 3. Update `CHANGELOG.md`
+
+- Add a `## [x.y.z] - YYYY-MM-DD` section at the top (below the intro), grouped under `### 新增` / `### 变更` / `### 修复`, written in Chinese like the existing entries.
+- If an `## [未发布]` section exists, move its entries into the new version section and remove the empty heading.
+- Use today's date.
+
+## 4. Commit message
+
+Mention the new version, e.g. `Resizable detail panel; bump to 0.3.0`.
+
+## Check before committing
+
+- `npm run typecheck && npm test` pass.
+- `git diff --stat` shows `package.json`, `package-lock.json` and `CHANGELOG.md` alongside the code.

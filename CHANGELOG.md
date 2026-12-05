@@ -1,8 +1,8 @@
 # 更新日志
 
-格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。每次发版时同步修改 `package.json` 的 `version`。
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。每次提交都会升版本号并更新本文件（规则见 `.cursor/rules/bump-version-on-commit.mdc`）。
 
-## [未发布]
+## [0.3.0] - 2026-12-05
 
 ### 新增
 - 导入任意 JSON：不是脑图格式的文件会像 JSON Crack 一样转成脑图（键 → 节点，普通属性 → 叶子节点（键作标题、值作副标题），数组元素 → 子节点；过深的部分保存为节点详情中的 JSON 文本）。脑图自身格式仍按原规则严格校验。
