@@ -90,6 +90,8 @@ export const en: Record<MessageKey, string> = {
   "side.left": "left",
   "side.right": "right",
 
+  "json.empty": "(empty)",
+  "json.root": "JSON data",
   "topic.notObject": "The content is not a JSON object",
   "topic.noTree": "Missing the root node “tree”",
   "topic.nodeNotObject": "A node must be an object",

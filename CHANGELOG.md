@@ -2,6 +2,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。每次发版时同步修改 `package.json` 的 `version`。
 
+## [未发布]
+
+### 新增
+- 导入任意 JSON：不是脑图格式的文件会像 JSON Crack 一样转成脑图（键 → 节点，普通属性 → 要点，数组元素 → 子节点；过深的部分保存为节点详情中的 JSON 文本）。脑图自身格式仍按原规则严格校验。
+
+### 变更
+- `test-data/` 中原先应被拒绝的 `bad-02`（顶层数组）、`bad-03`（无 tree）现在属于合法的通用 JSON，改为 `08-ok-generic-*`，并新增 `10-ok-generic-nested.json`。
+
 ## [0.2.0] - 2026-12-05
 
 ### 新增

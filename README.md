@@ -23,6 +23,7 @@ npm run preview    # 预览打包结果（含 Service Worker）
 | `src/graph/exportImage.ts` | 右键「导出为图片」：以所选节点为根画成 PNG |
 | `test-data/` | 手工导入测试文件：`*-ok-*.json` 应成功，`bad-*.json` 应被拒绝 |
 | `src/model/topic.ts` | JSON 校验与规范化、限制、JSON 模板 |
+| `src/model/jsonTree.ts` | 任意 JSON → 脑图树的转换（导入入口 `importDocument`） |
 | `src/model/library.ts` | 主题库的 `localStorage` 读写 |
 | `src/model/markdown.ts` | Markdown 导出 |
 | `src/graph/layout.ts` | 纯函数布局、连线、重叠检测、换边规则 |
@@ -43,6 +44,14 @@ npm run preview    # 预览打包结果（含 Service Worker）
   }
 }
 ```
+
+**任意 JSON 也能导入**：不含 `tree` / `children` 的文件会被当作通用 JSON，像 JSON Crack 一样转成脑图：
+- 对象的键 → 节点；嵌套的对象 / 数组 → 子节点；
+- 字符串、数字、布尔、`null` 等普通属性 → 所在节点的「要点」（`facts`）；
+- 数组元素 → 子节点，对象元素用 `title` / `name` / `label` 等字段当标题，没有则用 `[序号]`；
+- 根节点标题取 `title` / `name` 字段，没有就用文件名；超出层级上限的部分以 JSON 文本保存在节点详情里。
+
+节点数（2000）、文件大小（5MB）等限制照常生效。
 
 节点字段：`title`（必填）、`detail`、`kicker`、`facts`、`color`、`children`；一级分支还可写 `side`（`left` / `right`）。菜单「文件 → 下载 JSON 模板」可以拿到完整样例。
 

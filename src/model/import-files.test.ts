@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MindNode } from "../types";
+import { importDocument } from "./jsonTree";
 import { toMarkdown } from "./markdown";
 import { LIMITS, countNodes, normalizeTopic, topicToDocument } from "./topic";
 
@@ -11,7 +12,7 @@ const raw = (name: string): string => {
   return text;
 };
 const read = (name: string): unknown => JSON.parse(raw(name));
-const load = (name: string) => normalizeTopic(read(name));
+const load = (name: string) => importDocument(read(name), name);
 const ids = (node: MindNode): string[] => [node.id, ...(node.children ?? []).flatMap(ids)];
 const depthOf = (node: MindNode): number => 1 + Math.max(-1, ...(node.children ?? []).map(depthOf));
 
@@ -66,6 +67,19 @@ describe("test-data: files that must import", () => {
     expect(topic.tree.children?.[0]?.title).toBe("<script>alert('xss')</script>");
   });
 
+  it("generic JSON (no app format) converts to a tree", () => {
+    const arr = load("08-ok-generic-top-level-array.json");
+    expect(arr.title).toBe("08-ok-generic-top-level-array");
+    expect(arr.tree.children?.[0]?.title).toBe("顶层是数组");
+    const plain = load("09-ok-generic-plain-object.json");
+    expect(plain.title).toBe("没有 tree 也没有 children");
+    expect(plain.tree.facts?.map(f => f.label)).toEqual(["intro"]);
+    const nested = load("10-ok-generic-nested.json");
+    expect(nested.title).toBe("任意 JSON 示例");
+    expect(nested.tree.facts?.map(f => f.label)).toEqual(["version", "released", "owner"]);
+    expect(nested.tree.children?.map(c => c.title)).toEqual(["stack", "team", "config", "matrix"]);
+  });
+
   it("depth limit is inclusive", () => {
     expect(depthOf(load("07-ok-depth-8-limit.json").tree)).toBe(LIMITS.depth);
   });
@@ -76,8 +90,6 @@ describe("test-data: files that must be rejected with a readable reason", () => 
     expect(() => read("bad-01-syntax-error.json")).toThrow();
   });
   it.each([
-    ["bad-02-not-an-object.json", "JSON 对象"],
-    ["bad-03-no-tree.json", "tree"],
     ["bad-04-empty-title.json", "title"],
     ["bad-05-children-not-array.json", "坏节点"],
     ["bad-06-too-deep-9-levels.json", "层级"],

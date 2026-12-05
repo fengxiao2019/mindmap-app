@@ -5,7 +5,8 @@ import { createGraph } from "./graph/graph";
 import { SAMPLE_ID, defaultLibraryTopic, loadActiveId, loadLibrary, refreshBuiltIn, saveActiveId, saveLibrary } from "./model/library";
 import { toMarkdown } from "./model/markdown";
 import { loadSettings, saveSettings } from "./model/settings";
-import { LIMITS, newTopicId, normalizeTopic, templateDocument, topicToDocument } from "./model/topic";
+import { importDocument } from "./model/jsonTree";
+import { LIMITS, newTopicId, templateDocument, topicToDocument } from "./model/topic";
 import { type SavedView, forgetExpanded, loadExpanded, loadView, saveExpanded, saveView } from "./model/viewstate";
 import type { Topic } from "./types";
 import { createDetail } from "./ui/detail";
@@ -157,7 +158,7 @@ export function createApp(): void {
         } catch {
           throw new Error(t("toast.badJson"));
         }
-        const imported = normalizeTopic(raw);
+        const imported = importDocument(raw, file.name);
         topics.push(imported);
         added.push(imported);
       } catch (error) {

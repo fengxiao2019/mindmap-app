@@ -89,6 +89,8 @@ export const zh = {
   "side.left": "左",
   "side.right": "右",
 
+  "json.empty": "（空）",
+  "json.root": "JSON 数据",
   "topic.notObject": "内容不是 JSON 对象",
   "topic.noTree": "缺少 tree 根节点",
   "topic.nodeNotObject": "节点必须是对象",
