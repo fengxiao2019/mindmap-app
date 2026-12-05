@@ -14,6 +14,7 @@ import { createDetail } from "./ui/detail";
 import { createFocusBar } from "./ui/focusbar";
 import { showExportPreview } from "./ui/exportPreview";
 import { createMenubar } from "./ui/menubar";
+import { createRoleMenu } from "./ui/rolemenu";
 import { createRecallBar, createWeeklyDialog, type WeeklyKind } from "./ui/review";
 import { createSidebar } from "./ui/sidebar";
 import { toast } from "./ui/toast";
@@ -93,6 +94,7 @@ export function createApp(): void {
       persist();
       saveExpanded(topic.id, graph.expandedIds()); // a new node's parent opens; a deleted node closes
       sidebar.refresh(); // node count + outline
+      roleMenu.render(); // node counts
       const id = graph.selectedId();
       if (id && detail.isOpen()) detail.show(id); // a renamed node's title / children list
     },
@@ -103,6 +105,10 @@ export function createApp(): void {
       focusBar.render();
       sidebar.refresh(); // the outline shows the focused part
     },
+    onRoleFilterChange: () => {
+      roleMenu.render();
+      sidebar.refresh(); // the outline only lists what is left
+    },
     statusOf: id => reviewRecords[id]?.status,
     onMark: markNode,
     onRecallChange: () => {
@@ -111,6 +117,7 @@ export function createApp(): void {
     }
   });
   const focusBar = createFocusBar(graph);
+  const roleMenu = createRoleMenu(graph);
 
   const sidebar = Object.assign(
     createSidebar(graph, {
@@ -132,6 +139,7 @@ export function createApp(): void {
   function syncRecallUi(): void {
     const active = graph.recallActive();
     recallItem.setAttribute("aria-checked", String(active));
+    roleMenu.render(); // the role menu steps aside while recalling
     if (!active) {
       session.clear();
       recallBar.render(null);
@@ -210,6 +218,7 @@ export function createApp(): void {
     $("#map").setAttribute("aria-label", t("map.ariaTopic", { title: topic.title }));
     graph.load(topic, loadExpanded(topic.id), loadView(topic.id));
     syncRecallUi(); // loading leaves recall mode
+    roleMenu.render(); // the new topic may (not) carry role tags
     pendingView = null; // loading applies the saved view itself; nothing new to remember
     sidebar.update(topics, topic);
     saveActiveId(topic.id);
@@ -349,13 +358,17 @@ export function createApp(): void {
     applyStaticTranslations();
     syncLangButtons();
     if (graph.recallActive()) { syncRecallUi(); graph.refresh(); }
+    const roles = new Set(graph.roleFilter()); // the built-in topic is reloaded below: keep the role filter across the switch
     // The built-in topic ships in both languages: an unedited copy follows the switch (topics you edited,
     // imported or created keep the language they were written in).
     const builtIn = topics.find(x => x.id === SAMPLE_ID);
     if (builtIn) topics = topics.map(x => (x === builtIn ? refreshBuiltIn(x) : x));
     if (topic.id === SAMPLE_ID) {
       loadTopic(SAMPLE_ID);
+      graph.setRoleFilter(roles);
     } else {
+      graph.refresh(); // the role chips on the nodes are labelled in the new language
+      roleMenu.render();
       sidebar.refresh();
       const selected = graph.selectedId();
       if (selected && detail.isOpen()) detail.show(selected);

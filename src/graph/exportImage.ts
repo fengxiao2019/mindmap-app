@@ -1,6 +1,6 @@
 import type { MindNode, Side, Size } from "../types";
 import { FONT, MONO, loadFonts, treeText } from "./fonts";
-import { NODE_W, ROOT_W, collectVisible, computeLayout, edgePath } from "./layout";
+import { NODE_W, ROOT_W, collectVisible, computeLayout, drawnChildren, edgePath } from "./layout";
 
 /** Everything needed to draw one node and everything below it as a stand-alone mind map. */
 export interface ExportSpec {
@@ -9,6 +9,8 @@ export interface ExportSpec {
   colorOf(id: string): string;
   /** Side of a first-level branch of `root`. */
   sideOf(branchId: string): Side;
+  /** Nodes to leave out of the picture (the map's role filter); everything is drawn when omitted. */
+  include?: (node: MindNode) => boolean;
 }
 
 const MARGIN = 48;
@@ -62,7 +64,7 @@ function measureBoxes(ctx: CanvasRenderingContext2D, spec: ExportSpec, nodes: Mi
   const boxes = new Map<string, Box>();
   for (const node of nodes) {
     const isRoot = node === spec.root;
-    const expandable = Boolean(node.children?.length);
+    const expandable = drawnChildren(node, spec.include).length > 0;
     const width = isRoot ? ROOT_W : NODE_W;
     const padX: [number, number] = isRoot ? [20, 20] : [16, 38];
     const border: [number, number] = isRoot ? [0, 0] : [4, 1];
@@ -103,20 +105,21 @@ export async function renderSubtreePng(spec: ExportSpec): Promise<Blob | null> {
 
   const expanded = new Set<string>();
   const mark = (node: MindNode): void => {
-    if (node.children?.length) expanded.add(node.id);
-    node.children?.forEach(mark);
+    const kids = drawnChildren(node, spec.include);
+    if (kids.length) expanded.add(node.id);
+    kids.forEach(mark);
   };
   mark(spec.root);
-  const nodes = collectVisible(spec.root, expanded);
+  const nodes = collectVisible(spec.root, expanded, spec.include);
   const boxes = measureBoxes(probe, spec, nodes);
   const sizes = new Map<string, Size>([...boxes].map(([id, box]) => [id, box.size]));
-  const pos = computeLayout({ root: spec.root, expanded, sizes, sideOf: spec.sideOf });
+  const pos = computeLayout({ root: spec.root, expanded, sizes, sideOf: spec.sideOf, include: spec.include });
 
   // Which side every node hangs on (a branch's whole subtree shares its side) and its parent, for the edges.
   const sideOf = new Map<string, Side>();
   const parentOf = new Map<string, string>();
   const assign = (node: MindNode, side: Side): void => {
-    for (const child of node.children ?? []) {
+    for (const child of drawnChildren(node, spec.include)) {
       parentOf.set(child.id, node.id);
       const childSide = node === spec.root ? spec.sideOf(child.id) : side;
       sideOf.set(child.id, childSide);

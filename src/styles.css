@@ -360,3 +360,31 @@ body:has(.recall-bar:not([hidden])) .focus-bar { top: 64px; }
 @media (max-width: 560px) {
   .weekly-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- role tags and the role filter ---------- */
+:root { --role-architect: #3f6cab; --role-developer: #2a7d5f; --role-product: #a85f22; --role-project: #7a5aa6; }
+[data-role="architect"] { --role: var(--role-architect); }
+[data-role="developer"] { --role: var(--role-developer); }
+[data-role="product"] { --role: var(--role-product); }
+[data-role="project"] { --role: var(--role-project); }
+
+.node-roles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+.node-roles.is-inherited { opacity: .55; }
+.role-chip { display: inline-block; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--role) 38%, transparent); border-radius: 3px; color: var(--role); background: color-mix(in srgb, var(--role) 11%, #fff); font-size: 10.5px; font-weight: 700; line-height: 1.7; letter-spacing: .02em; white-space: nowrap; }
+.role-chip.is-full { padding: 1px 8px; font-size: 12px; line-height: 1.6; }
+.detail-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; }
+.detail-roles .side-label { margin: 0 4px 0 0; }
+.detail-roles-note { flex-basis: 100%; color: #718087; font-size: 11px; line-height: 1.4; }
+
+.mb-trigger .mb-badge { margin-left: 6px; padding: 0 6px; border-radius: 9px; color: #fff; background: var(--cyan); font-size: 11px; font-weight: 700; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.mb-trigger .mb-badge[hidden] { display: none; }
+.mb-menu[hidden] { display: none; }
+.mb-panel [role="menuitemcheckbox"] small { margin-left: auto; color: #718087; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mb-panel [role="menuitemcheckbox"] > span { flex: 1 1 auto; }
+.role-dot { flex: none; width: 8px; height: 8px; margin-right: 8px; border-radius: 2px; background: var(--role); }
+.mb-panel [data-role] { justify-content: flex-start; }
+.mb-note { margin: 0; padding: 6px 10px 4px; max-width: 240px; color: var(--muted); font-size: 12px; line-height: 1.5; white-space: normal; }
+
+/* a node that is only on the way to what the selected role cares about */
+.graph-node.is-context { opacity: .5; box-shadow: none; }
+.graph-node.is-context:hover, .graph-node.is-context:focus-visible, .graph-node.is-context.is-selected { opacity: 1; }

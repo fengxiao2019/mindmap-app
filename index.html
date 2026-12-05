@@ -35,6 +35,10 @@
         <button type="button" role="menuitem" data-action="copy-md" data-i18n="export.copyMd">复制 Markdown</button>
       </div>
     </div>
+    <div class="mb-menu" id="menu-roles-wrap" hidden>
+      <button type="button" class="mb-trigger" id="trigger-roles" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-roles"><span data-i18n="roles.label">角色</span><span class="mb-badge" id="roles-badge" hidden></span></button>
+      <div class="mb-panel" id="menu-roles" role="menu" aria-labelledby="trigger-roles" hidden></div>
+    </div>
     <div class="mb-menu">
       <button type="button" class="mb-trigger" id="trigger-review" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-review" data-i18n="menu.review">复习</button>
       <div class="mb-panel" id="menu-review" role="menu" aria-labelledby="trigger-review" hidden>

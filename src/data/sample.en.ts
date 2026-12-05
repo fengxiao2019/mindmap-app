@@ -1,5 +1,6 @@
 import type { MindNode, TopicDocument } from "../types";
 import { withResources } from "./resources";
+import { withRoles } from "./roles";
 
 /** English edition of the built-in topic. Node ids, sides and colours must stay identical to `sample.ts`. */
 const sampleTree: MindNode = {
@@ -296,5 +297,5 @@ export const SAMPLE_EN: Omit<TopicDocument, "format" | "version"> = {
     { title: "Video: Guide to Architect Secure AI Agents", url: "https://www.youtube.com/watch?v=UMYtqHptYvA" },
     { title: "Book list: Best AI Security Books (incl. The Developer's Playbook for LLM Security)", url: "https://www.practical-devsecops.com/best-ai-security-books/" }
   ],
-  tree: withResources(sampleTree, "en")
+  tree: withRoles(withResources(sampleTree, "en"))
 };

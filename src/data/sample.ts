@@ -1,5 +1,6 @@
 import type { MindNode, TopicDocument } from "../types";
 import { withResources } from "./resources";
+import { withRoles } from "./roles";
 
 const sampleTree: MindNode = {
   id: "root", title: "网络安全学习地图", kicker: "CS50 · CYBERSECURITY", detail: "安全架构基础、账号、数据、系统、软件、隐私，再加 Agent 安全，七个维度", color: "#148fa0",
@@ -295,5 +296,5 @@ export const SAMPLE: Omit<TopicDocument, "format" | "version"> = {
     { title: "视频：Guide to Architect Secure AI Agents", url: "https://www.youtube.com/watch?v=UMYtqHptYvA" },
     { title: "书单：Best AI Security Books（含 The Developer's Playbook for LLM Security）", url: "https://www.practical-devsecops.com/best-ai-security-books/" }
   ],
-  tree: withResources(sampleTree, "zh")
+  tree: withRoles(withResources(sampleTree, "zh"))
 };

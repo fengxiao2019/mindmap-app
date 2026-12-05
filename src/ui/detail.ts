@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import type { Graph, NodeInfo } from "../graph/graph";
+import { ROLE_IDS, roleLabel } from "../model/roles";
 import { REVIEW_WEEKS, isConsolidated, type Mark, type NodeRecord } from "../model/review";
 import { $, clamp, closest, esc, linkOnly } from "../util";
 
@@ -54,11 +55,25 @@ export function createDetail(graph: Graph, review: DetailReview) {
     );
   }
 
-  function html({ node, path, children }: NodeInfo): string {
+  /** Who the node is for, as chips; nothing for a node that is for everyone by default (or when the topic has no tags). */
+  function rolesHTML(info: NodeInfo): string {
+    const roles = info.roles;
+    if (!roles || info.node.id === graph.rootId() || (roles.inherited && roles.roles.length === ROLE_IDS.length)) return "";
+    return (
+      `<div class="detail-roles"><span class="side-label">${esc(t("detail.roles"))}</span>` +
+      roles.roles.map(role => `<span class="role-chip is-full" data-role="${role}">${esc(roleLabel(role))}</span>`).join("") +
+      (roles.inherited ? `<span class="detail-roles-note">${esc(t("roles.inherited"))}</span>` : "") +
+      `</div>`
+    );
+  }
+
+  function html(info: NodeInfo): string {
+    const { node, path, children } = info;
     const parts: string[] = [];
     if (node.kicker) parts.push(`<p class="detail-kicker">${esc(node.kicker)}</p>`);
     parts.push(`<h2 class="detail-title">${esc(node.title)}</h2>`);
     if (path.length) parts.push(`<p class="detail-path">${path.map(p => esc(p.title)).join(" › ")}</p>`);
+    parts.push(rolesHTML(info));
     if (node.id !== graph.rootId()) parts.push(reviewHTML(node.id));
     if (node.detail) parts.push(`<p class="detail-text">${esc(node.detail)}</p>`);
     if (node.facts?.length) {

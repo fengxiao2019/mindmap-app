@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { cleanRoles } from "./roles";
 import type { Fact, MindNode, Side, Source, Topic, TopicDocument } from "../types";
 
 export const LIMITS = { nodes: 2000, depth: 16, facts: 20, fileBytes: 5 * 1024 * 1024 } as const;
@@ -51,6 +52,8 @@ export function normalizeTopic(raw: unknown, forcedId?: string): Topic {
     if (text(input.detail)) node.detail = text(input.detail);
     const facts = cleanFacts(input.facts as unknown[] | undefined);
     if (facts.length) node.facts = facts;
+    const roles = cleanRoles(input.roles);
+    if (roles.length) node.roles = roles;
     if (typeof input.color === "string" && /^#[0-9a-f]{3,8}$/i.test(input.color)) node.color = input.color;
     if (depth === 1 && (input.side === "left" || input.side === "right")) node.side = input.side;
     const children = input.children as unknown[] | undefined;
@@ -123,6 +126,7 @@ export const templateDocument = () => ({
       {
         title: t("tpl.part1"),
         detail: t("tpl.part1Detail"),
+        roles: ["architect", "developer"],
         children: [{ title: t("tpl.pointA") }, { title: t("tpl.pointB"), detail: t("tpl.pointBDetail"), facts: [{ label: t("tpl.factLabel"), value: t("tpl.factValue") }] }]
       },
       { title: t("tpl.part2"), children: [{ title: t("tpl.pointC") }] }

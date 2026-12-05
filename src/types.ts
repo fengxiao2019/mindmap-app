@@ -1,5 +1,8 @@
 export type Side = "left" | "right";
 
+/** Who a node is for: used to filter the map by audience. */
+export type RoleId = "architect" | "developer" | "product" | "project";
+
 export interface Fact {
   label: string;
   value: string;
@@ -12,6 +15,11 @@ export interface MindNode {
   detail?: string;
   /** Key/value pairs shown in the detail panel (use, algorithm, pitfall, ...). */
   facts?: Fact[];
+  /**
+   * Roles this node is for. Optional: a node without any takes its parent's roles (the root: everyone).
+   * Kept in the exported JSON; see `model/roles.ts`.
+   */
+  roles?: RoleId[];
   color?: string;
   /** Only meaningful on first-level branches: which side of the root they sit on. */
   side?: Side;

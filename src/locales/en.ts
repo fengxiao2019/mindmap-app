@@ -190,5 +190,24 @@ export const en: Record<MessageKey, string> = {
   "weekly.list": "Show the due list ({n})",
   "weekly.spoiler": "The list shows the answers; skip it if you want to recall actively.",
 
+  "role.architect": "Architect",
+  "role.developer": "Developer",
+  "role.product": "Product manager",
+  "role.project": "Project manager",
+  "role.architect.short": "Arch",
+  "role.developer.short": "Dev",
+  "role.product.short": "PM",
+  "role.project.short": "Proj",
+  "roles.label": "Role",
+  "roles.aria": "Filter by role",
+  "roles.all": "All",
+  "roles.allTip": "No role filter: show every node",
+  "roles.chipTip": "Only nodes relevant to {role} (select several to combine)",
+  "roles.count": "Showing {shown} of {total} nodes",
+  "roles.clear": "Clear filter",
+  "roles.hint": "Faded nodes are not for the selected roles themselves; they are just the way to what is",
+  "roles.inherited": "Inherited from the parent node's roles",
+  "detail.roles": "Relevant to",
+
   "toast.selectFirst": "Select a node first"
 };

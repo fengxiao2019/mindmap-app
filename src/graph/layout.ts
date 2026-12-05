@@ -13,6 +13,8 @@ export interface LayoutInput {
   sizes: ReadonlyMap<string, Size>;
   /** Which side of the root a first-level branch sits on. */
   sideOf: (branchId: string) => Side;
+  /** Nodes to leave out (a role filter hides them); everything is drawn when omitted. */
+  include?: (node: MindNode) => boolean;
 }
 
 /**
@@ -22,17 +24,23 @@ export interface LayoutInput {
  */
 export const balancedSide = (index: number, count: number): Side => (index < Math.ceil(count / 2) ? "right" : "left");
 
-export const visibleChildren = (node: MindNode, expanded: ReadonlySet<string>): MindNode[] =>
-  expanded.has(node.id) ? node.children ?? [] : [];
+type Include = ((node: MindNode) => boolean) | undefined;
 
-export function collectVisible(node: MindNode, expanded: ReadonlySet<string>, out: MindNode[] = []): MindNode[] {
+/** The children that take part in the drawing, filtered or not. */
+export const drawnChildren = (node: MindNode, include?: Include): MindNode[] =>
+  include ? (node.children ?? []).filter(include) : node.children ?? [];
+
+export const visibleChildren = (node: MindNode, expanded: ReadonlySet<string>, include?: Include): MindNode[] =>
+  expanded.has(node.id) ? drawnChildren(node, include) : [];
+
+export function collectVisible(node: MindNode, expanded: ReadonlySet<string>, include?: Include, out: MindNode[] = []): MindNode[] {
   out.push(node);
-  for (const child of visibleChildren(node, expanded)) collectVisible(child, expanded, out);
+  for (const child of visibleChildren(node, expanded, include)) collectVisible(child, expanded, include, out);
   return out;
 }
 
 /** Top-left position of every visible node, computed from measured sizes. */
-export function computeLayout({ root, expanded, sizes, sideOf }: LayoutInput): Map<string, Pos> {
+export function computeLayout({ root, expanded, sizes, sideOf, include }: LayoutInput): Map<string, Pos> {
   const pos = new Map<string, Pos>();
   const span = new Map<string, number>();
   const size = (id: string): Size => {
@@ -45,14 +53,14 @@ export function computeLayout({ root, expanded, sizes, sideOf }: LayoutInput): M
     nodes.reduce((sum, node, i) => sum + spanOf(node.id) + (i ? GAP_Y : 0), 0);
 
   const measure = (node: MindNode): void => {
-    const kids = visibleChildren(node, expanded);
+    const kids = visibleChildren(node, expanded, include);
     kids.forEach(measure);
     span.set(node.id, Math.max(size(node.id).h, stackHeight(kids)));
   };
 
   const place = (node: MindNode, x: number, centerY: number, side: Side): void => {
     pos.set(node.id, { x, y: centerY - size(node.id).h / 2 });
-    const kids = visibleChildren(node, expanded);
+    const kids = visibleChildren(node, expanded, include);
     let top = centerY - stackHeight(kids) / 2;
     for (const kid of kids) {
       const kidX = side === "right" ? x + size(node.id).w + GAP_X : x - GAP_X - size(kid.id).w;
@@ -65,7 +73,7 @@ export function computeLayout({ root, expanded, sizes, sideOf }: LayoutInput): M
   pos.set(root.id, { x: -ROOT_W / 2, y: -size(root.id).h / 2 });
 
   // Branches sharing a side are stacked vertically, each centred on its own span.
-  const branches = visibleChildren(root, expanded);
+  const branches = visibleChildren(root, expanded, include);
   for (const side of ["left", "right"] as const) {
     const group = branches.filter(branch => sideOf(branch.id) === side);
     let top = -stackHeight(group) / 2;

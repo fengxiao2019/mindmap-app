@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MindNode, Side, Size } from "../types";
-import { ROOT_W, balancedSide, checkBranchMove, computeLayout, hasOverlap, type LayoutInput } from "./layout";
+import { ROOT_W, balancedSide, checkBranchMove, collectVisible, computeLayout, hasOverlap, type LayoutInput } from "./layout";
 
 const tree: MindNode = {
   id: "root", title: "root",
@@ -31,6 +31,26 @@ describe("computeLayout", () => {
     const pos = computeLayout(input(["root"]));
     expect(pos.get("b")!.x).toBe(pos.get("c")!.x);
     expect(pos.get("b")!.y).not.toBe(pos.get("c")!.y);
+  });
+});
+
+describe("leaving nodes out (role filter)", () => {
+  const keep = (node: MindNode): boolean => node.id !== "a2" && node.id !== "c";
+  const all = ["root", "a", "b"];
+
+  it("drops excluded nodes from the visible list, and from the layout", () => {
+    expect(collectVisible(tree, new Set(all), keep).map(n => n.id)).toEqual(["root", "a", "a1", "b", "b1"]);
+    const pos = computeLayout({ ...input(all), include: keep });
+    expect([...pos.keys()].sort()).toEqual(["a", "a1", "b", "b1", "root"]);
+    expect(hasOverlap(pos, sizes)).toBe(false);
+  });
+
+  it("closes the gap an excluded node leaves", () => {
+    const full = computeLayout(input(["root"]));
+    const filtered = computeLayout({ ...input(["root"]), include: keep });
+    expect(full.has("c")).toBe(true);
+    expect(filtered.has("c")).toBe(false);
+    expect(filtered.get("b")!.y).toBeGreaterThan(full.get("b")!.y); // b is now alone on the right: centred, not above c
   });
 });
 

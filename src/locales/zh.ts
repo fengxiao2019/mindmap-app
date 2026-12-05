@@ -189,6 +189,25 @@ export const zh = {
   "weekly.list": "查看待复习清单（{n}）",
   "weekly.spoiler": "清单会直接显示答案，想主动回忆的话先别展开。",
 
+  "role.architect": "架构师",
+  "role.developer": "开发人员",
+  "role.product": "产品经理",
+  "role.project": "项目经理",
+  "role.architect.short": "架构",
+  "role.developer.short": "开发",
+  "role.product.short": "产品",
+  "role.project.short": "项目",
+  "roles.label": "角色",
+  "roles.aria": "按角色过滤",
+  "roles.all": "全部",
+  "roles.allTip": "不按角色过滤，显示所有节点",
+  "roles.chipTip": "只看和「{role}」有关的节点（可多选）",
+  "roles.count": "显示 {shown} / {total} 个节点",
+  "roles.clear": "清除过滤",
+  "roles.hint": "淡色节点本身与所选角色无关，只是通往相关内容的路径",
+  "roles.inherited": "沿用上级节点的角色",
+  "detail.roles": "适用角色",
+
   "toast.selectFirst": "先点选一个节点"
 } as const;
 

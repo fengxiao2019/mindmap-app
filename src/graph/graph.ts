@@ -1,8 +1,9 @@
 import { t } from "../i18n";
 import { type InsertKind, insertNode, removeNode } from "../model/edit";
 import type { Mark } from "../model/review";
+import { ROLE_IDS, type RoleInfo, type RoleView, effectiveRoles, hasRoleTags, roleCounts, roleLabel, roleShort, roleView } from "../model/roles";
 import { ROOT_COLOR, countNodes } from "../model/topic";
-import type { MindNode, Pos, Side, Size, Topic } from "../types";
+import type { MindNode, Pos, RoleId, Side, Size, Topic } from "../types";
 import { $, clamp, closest, esc } from "../util";
 import type { SavedView } from "../model/viewstate";
 import { createContextMenu } from "./contextmenu";
@@ -14,6 +15,7 @@ import {
   checkBranchMove,
   collectVisible,
   computeLayout,
+  drawnChildren,
   edgePath,
   type LayoutInput,
   type MoveVerdict
@@ -47,6 +49,8 @@ export interface NodeInfo {
   /** Ancestors from the first level down to the parent (the topic root is left out). */
   path: { id: string; title: string }[];
   children: { id: string; title: string }[];
+  /** Who the node is for (its own tags, or its parent's); null when the topic has no role tags at all. */
+  roles: RoleInfo | null;
 }
 
 export interface GraphHooks {
@@ -68,6 +72,8 @@ export interface GraphHooks {
   onCanvasPointerDown(): void;
   /** The focused node changed (zoomed in, or back out); the breadcrumb and the outline follow. */
   onFocusChange(): void;
+  /** The role filter changed (or was dropped because another topic was loaded / recall mode started). */
+  onRoleFilterChange(): void;
   /** The review mark of a node (shown as a badge), if it has one. */
   statusOf(id: string): Mark | undefined;
   /** A ✓ / ✗ button on a node was pressed in recall mode. */
@@ -128,6 +134,18 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   const recall: RecallState = { on: false, scope: null, revealed: new Set() };
   /** What was open before recall mode collapsed the map; restored when it ends. */
   let expandedBeforeRecall: Set<string> | null = null;
+  /** Role filter: the selected roles (empty = no filter), what they leave in the picture, and what was open before. */
+  let roleSel = new Set<RoleId>();
+  let roleInfo = new Map<string, RoleInfo>();
+  let roleTagged = false;
+  let rview: RoleView | null = null;
+  let expandedBeforeRoles: Set<string> | null = null;
+  const included = (): ((node: MindNode) => boolean) | undefined => {
+    const view = rview;
+    return view ? node => view.shown.has(node.id) : undefined;
+  };
+  /** The children of a node as drawn: all of them, or only those the role filter keeps. */
+  const kidsOf = (node: MindNode): MindNode[] => drawnChildren(node, included());
   const isTarget = (id: string): boolean => recall.on && id !== fullTree.id && (!recall.scope || recall.scope.has(id));
   const isMasked = (id: string): boolean => isTarget(id) && id !== tree.id && !recall.revealed.has(id);
   let seen = new Set<string>();
@@ -145,13 +163,19 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   };
   function rebuildMeta(): void {
     meta.clear();
+    roleInfo = effectiveRoles(fullTree);
+    roleTagged = hasRoleTags(fullTree);
+    rview = roleSel.size ? roleView(fullTree, roleSel, roleInfo) : null;
     const focus = focusStack.at(-1);
     const walk = (node: MindNode, parent: MindNode | null, depth: number, side: Side | "center", color: string): void => {
       meta.set(node.id, { node, parent, depth, side, color });
       const kids = node.children ?? [];
+      const drawn = kidsOf(node);
       kids.forEach((child, i) => {
         // A focused node arranges its children by itself; stored sides only mean something under the topic root.
-        const childSide = focus && depth === 0 ? balancedSide(i, kids.length) : child.side ?? side;
+        // Only the children that are drawn share out the two sides (the ones a role filter hides keep their place in the data).
+        const at = drawn.indexOf(child);
+        const childSide = focus && depth === 0 ? (at < 0 ? balancedSide(i, kids.length) : balancedSide(at, drawn.length)) : child.side ?? side;
         walk(child, node, depth + 1, childSide, child.color ?? color);
       });
     };
@@ -162,7 +186,8 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     root: tree,
     expanded,
     sizes,
-    sideOf: id => (metaOf(id).side === "left" ? "left" : "right")
+    sideOf: id => (metaOf(id).side === "left" ? "left" : "right"),
+    include: included()
   });
   const collapseSubtree = (node: MindNode): void => {
     expanded.delete(node.id);
@@ -175,13 +200,27 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     `<button type="button" tabindex="-1" data-mark="ok" aria-pressed="${status === "ok"}">${esc(t("recall.ok"))}</button>` +
     `<button type="button" tabindex="-1" data-mark="weak" aria-pressed="${status === "weak"}">${esc(t("recall.weak"))}</button></span>`;
 
+  /** The role tags of a node as small chips; nothing for "everyone" (an untagged branch) or a topic without tags. */
+  function roleChips(node: MindNode): string {
+    const info = roleInfo.get(node.id);
+    if (!roleTagged || !info || (info.inherited && info.roles.length === ROLE_IDS.length)) return "";
+    if (info.inherited && node.id === fullTree.id) return "";
+    return (
+      `<span class="node-roles${info.inherited ? " is-inherited" : ""}">` +
+      info.roles.map(role => `<span class="role-chip" data-role="${role}" title="${esc(roleLabel(role))}">${esc(roleShort(role))}</span>`).join("") +
+      `</span>`
+    );
+  }
+
   function nodeHTML(node: MindNode): string {
     const info = metaOf(node.id);
     const isRoot = node.id === tree.id;
-    const expandable = Boolean(node.children?.length);
+    const expandable = kidsOf(node).length > 0;
     const masked = isMasked(node.id);
     const status = masked ? undefined : hooks.statusOf(node.id);
-    const classes = ["graph-node", isRoot && "is-root", info.depth === 1 && "is-branch", node.id === selectedId && "is-selected", !seen.has(node.id) && "is-new", masked && "is-masked", status && `is-${status}`]
+    // Under a role filter, a node that is only on the way to matching ones is drawn faded.
+    const context = rview !== null && node.id !== fullTree.id && !rview.matched.has(node.id);
+    const classes = ["graph-node", isRoot && "is-root", info.depth === 1 && "is-branch", node.id === selectedId && "is-selected", !seen.has(node.id) && "is-new", masked && "is-masked", status && `is-${status}`, context && "is-context"]
       .filter(Boolean)
       .join(" ");
     const a11y =
@@ -194,6 +233,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       `<div class="${classes}" data-node="${node.id}"${a11y} style="width:${isRoot ? ROOT_W : NODE_W}px;--node-color:${info.color}">` +
       `<span class="node-kicker">${masked ? "?" : esc(kicker)}</span><span class="node-title">${masked ? MASK : esc(node.title)}</span>` +
       (node.detail && !masked ? `<span class="node-detail">${esc(node.detail)}</span>` : "") +
+      (!masked && !isRoot ? roleChips(node) : "") +
       (status ? `<span class="node-badge" title="${esc(t(status === "ok" ? "review.statusOk" : "review.statusWeak"))}" aria-hidden="true"></span>` : "") +
       (isTarget(node.id) && !masked && !isRoot ? markButtons(status) : "") +
       `</div>`
@@ -204,7 +244,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     const active = document.activeElement as HTMLElement | null;
     const hadFocus = active !== null && nodesLayer.contains(active);
     const focusTarget = focusId ?? active?.dataset?.node;
-    const visible = collectVisible(tree, expanded);
+    const visible = collectVisible(tree, expanded, included());
 
     nodesLayer.innerHTML = visible.map(nodeHTML).join("");
     relayout();
@@ -215,7 +255,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
 
   /** Re-measure the nodes already in the DOM and reposition them and their edges (no re-render). */
   function relayout(): void {
-    const visible = collectVisible(tree, expanded);
+    const visible = collectVisible(tree, expanded, included());
     const elements = [...nodesLayer.querySelectorAll<HTMLElement>(".graph-node")];
     const sizes = new Map<string, Size>(elements.map(el => [el.dataset.node ?? "", { w: el.offsetWidth, h: el.offsetHeight }]));
     const pos = computeLayout(layoutInput(sizes));
@@ -339,7 +379,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   /** Make a node (with children) the root of the drawing. Nothing is changed in the data; it is only a view. */
   function focusIn(id: string): void {
     const info = meta.get(id);
-    if (!info?.node.children?.length || id === tree.id || isMasked(id)) return;
+    if (!info || !kidsOf(info.node).length || id === tree.id || isMasked(id)) return;
     focusStack.push({ node: info.node, color: info.color, cam: { ...cam } });
     switchRoot(info.node);
     expanded.add(id); // its children are the point of looking at it
@@ -385,7 +425,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     else collapseSubtree(node); // collapsing closes deeper levels too
     renderGraph(id);
     hooks.onExpansionChange();
-    if (opening) reveal([id, ...(node.children ?? []).map(child => child.id)]);
+    if (opening) reveal([id, ...kidsOf(node).map(child => child.id)]);
   }
 
   let suppressClick = false;
@@ -457,6 +497,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     const rename = { id: "rename", label: t("ctx.rename") };
     const exportImage = { id: "export-image", label: t("ctx.exportImage") };
     const focusing = focusStack.length > 0;
+    const filtered = rview !== null; // adding or deleting nodes needs the whole map: a new node would just vanish again
     const rootItems = focusing
       ? [
           ...(focusStack.length > 1 ? [{ id: "focus-up", label: t("ctx.focusUp") }] : []),
@@ -466,21 +507,25 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
           { id: "child", label: t("ctx.child") }
         ]
       : [{ id: "branch-left", label: t("ctx.branchLeft") }, { id: "branch-right", label: t("ctx.branchRight") }];
+    const focusIn = kidsOf(metaOf(id).node).length ? [{ id: "focus-in", label: t("ctx.focusIn") }, null] : [];
+    const rootTop = filtered ? rootItems.filter(item => item?.id === "focus-up" || item?.id === "focus-exit") : rootItems;
     contextMenu.open(
       id === tree.id
-        ? [...rootItems, null, rename, null, exportImage]
-        : [
-            ...(metaOf(id).node.children?.length ? [{ id: "focus-in", label: t("ctx.focusIn") }, null] : []),
-            { id: "child", label: t("ctx.child") },
-            null,
-            { id: "before", label: t("ctx.before") },
-            { id: "after", label: t("ctx.after") },
-            null,
-            rename,
-            { id: "delete", label: t("ctx.delete"), danger: true },
-            null,
-            exportImage
-          ],
+        ? [...rootTop, ...(rootTop.length ? [null] : []), rename, null, exportImage]
+        : filtered
+          ? [...focusIn, rename, null, exportImage]
+          : [
+              ...focusIn,
+              { id: "child", label: t("ctx.child") },
+              null,
+              { id: "before", label: t("ctx.before") },
+              { id: "after", label: t("ctx.after") },
+              null,
+              rename,
+              { id: "delete", label: t("ctx.delete"), danger: true },
+              null,
+              exportImage
+            ],
       x,
       y
     );
@@ -607,7 +652,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
     hooks.onBranchMoved();
     rebuildMeta();
     renderGraph(id);
-    reveal(collectVisible(node, expanded).map(n => n.id));
+    reveal(collectVisible(node, expanded, included()).map(n => n.id));
   }
 
   const drag: DragState = { pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0, moved: false, nodeId: null, el: null, verdict: null, side: null };
@@ -723,6 +768,52 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
   });
   window.addEventListener("resize", () => { if (!cam.touched) fitView(false); });
 
+  /* ---------- role filter ---------- */
+  /** A filtered map opens level by level while at most this many nodes are drawn; the rest is one click away. */
+  const OPEN_BUDGET = 40;
+  function openWithinBudget(): void {
+    expanded.clear();
+    let level = kidsOf(fullTree);
+    if (level.length) expanded.add(fullTree.id); // the first level is always shown
+    let count = 1 + level.length;
+    while (level.length) {
+      const next = level.flatMap(kidsOf);
+      if (!next.length || count + next.length > OPEN_BUDGET) break;
+      for (const node of level) if (kidsOf(node).length) expanded.add(node.id);
+      count += next.length;
+      level = next;
+    }
+  }
+
+  /**
+   * Show only what is for the selected roles (an empty selection clears the filter). The result is opened as far as is
+   * still readable (`OPEN_BUDGET`); clearing the filter puts the map back the way it was opened before.
+   * Not available in recall mode, which is about the whole map.
+   */
+  function setRoleFilter(next: ReadonlySet<RoleId>): void {
+    if (recall.on) return;
+    const wasOn = roleSel.size > 0;
+    if (!wasOn && next.size === 0) return;
+    if (focusStack.length) focusOutTo(0); // the focused node may be filtered out
+    roleSel = new Set(next);
+    if (!roleSel.size) {
+      rview = null;
+      if (expandedBeforeRoles) {
+        expanded.clear();
+        for (const id of expandedBeforeRoles) if (meta.get(id)?.node.children?.length) expanded.add(id);
+      }
+      expandedBeforeRoles = null;
+    } else {
+      if (!wasOn) expandedBeforeRoles = new Set(expanded);
+      rview = roleView(fullTree, roleSel, roleInfo);
+      openWithinBudget();
+    }
+    renderGraph();
+    fitView(true);
+    hooks.onExpansionChange();
+    hooks.onRoleFilterChange();
+  }
+
   /* ---------- public API ---------- */
   return {
     /** Show a topic fitted to the window: collapsed to its root, or with `expandedIds` (remembered state) opened. */
@@ -732,6 +823,10 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       recall.scope = null;
       recall.revealed.clear();
       expandedBeforeRecall = null;
+      const hadRoleFilter = roleSel.size > 0;
+      roleSel = new Set(); // another topic: no role filter
+      rview = null;
+      expandedBeforeRoles = null;
       const wasFocused = focusStack.length > 0;
       focusStack.length = 0;
       fullTree = topic.tree;
@@ -754,9 +849,10 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       // Opening a topic should just appear: no pop-in animation for the nodes of the first render.
       for (const el of nodesLayer.querySelectorAll(".is-new")) el.classList.remove("is-new");
       if (wasFocused) hooks.onFocusChange();
+      if (hadRoleFilter) hooks.onRoleFilterChange();
     },
     expandAll(): void {
-      for (const { node } of meta.values()) if (node.children?.length) expanded.add(node.id);
+      for (const { node } of meta.values()) if (kidsOf(node).length) expanded.add(node.id);
       renderGraph();
       fitView(true);
       hooks.onExpansionChange();
@@ -794,7 +890,8 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
         color: info.color,
         depth: info.depth,
         path,
-        children: (info.node.children ?? []).map(child => ({ id: child.id, title: shown(child) }))
+        children: kidsOf(info.node).map(child => ({ id: child.id, title: shown(child) })),
+        roles: roleTagged ? roleInfo.get(id) ?? null : null
       };
     },
     /** The node as the root of a picture: its whole subtree, with each node's colour and side. */
@@ -806,7 +903,8 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
         root: info.node,
         colorOf: nodeId => meta.get(nodeId)?.color ?? ROOT_COLOR,
         // Keep the left / right arrangement for the whole map; any other node hangs everything to its right.
-        sideOf: branchId => (isTreeRoot && meta.get(branchId)?.side === "left" ? "left" : "right")
+        sideOf: branchId => (isTreeRoot && meta.get(branchId)?.side === "left" ? "left" : "right"),
+        include: included()
       };
     },
     /** Redraw the nodes (a review mark changed), keeping keyboard focus on `focusId`. */
@@ -817,6 +915,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
      * Without a scope the map is collapsed to its root; with one, the paths to the hidden nodes are opened.
      */
     startRecall(scope: ReadonlySet<string> | null = null): void {
+      if (rview) setRoleFilter(new Set()); // recall asks about the whole map
       if (focusStack.length) focusOutTo(0);
       if (!recall.on) expandedBeforeRecall = new Set(expanded);
       recall.on = true;
@@ -873,8 +972,20 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       walk(fullTree, []);
       return index;
     },
+    setRoleFilter,
+    roleFilter: (): ReadonlySet<RoleId> => roleSel,
+    /** What the role bar shows: whether the topic has tags, nodes per role, and how many nodes the filter keeps. */
+    roleStats(): { tagged: boolean; counts: Record<RoleId, number>; total: number; matched: number } {
+      return {
+        tagged: roleTagged,
+        counts: roleCounts(fullTree, roleInfo),
+        total: countNodes(fullTree) - 1,
+        matched: rview ? rview.matched.size : countNodes(fullTree) - 1
+      };
+    },
     isExpanded: (id: string): boolean => expanded.has(id),
-    expandedIds: (): string[] => [...expanded],
+    // While a role filter has everything open, what is worth remembering is what was open before it.
+    expandedIds: (): string[] => [...(expandedBeforeRoles ?? expanded)],
     view: currentView,
     colorOf: (id: string): string => metaOf(id).color,
 
@@ -884,7 +995,7 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
       const walk = (node: MindNode, depth: number): void => {
         if (depth > 2) return;
         if (depth > 0 && !isMasked(node.id)) items.push({ id: node.id, title: node.title, depth, color: metaOf(node.id).color, open: expanded.has(node.id) });
-        node.children?.forEach(child => walk(child, depth + 1));
+        kidsOf(node).forEach(child => walk(child, depth + 1));
       };
       walk(tree, 0);
       return items;
@@ -892,12 +1003,13 @@ export function createGraph(map: HTMLElement, hooks: GraphHooks) {
 
     /** Expand the path to a node, then bring it (and its children) to the centre of the canvas. */
     focusNode(id: string, options: { select?: boolean } = {}): void {
+      if (rview && !rview.shown.has(id)) return; // hidden by the role filter
       const info = metaOf(id);
       for (let parent = info.parent; parent; parent = metaOf(parent.id).parent) expanded.add(parent.id);
-      if (info.node.children?.length) expanded.add(id);
+      if (kidsOf(info.node).length) expanded.add(id);
       renderGraph();
       hooks.onExpansionChange();
-      const b = boundsOf([id, ...(info.node.children ?? []).map(child => child.id)]);
+      const b = boundsOf([id, ...kidsOf(info.node).map(child => child.id)]);
       centreOn(b, clamp(Math.min(fitScaleFor(b), 1), MIN_SCALE, 1));
       cam.touched = true;
       applyTransform(true);

@@ -26,6 +26,9 @@ npm run preview    # 预览打包结果（含 Service Worker）
 | `src/model/jsonTree.ts` | 任意 JSON → 脑图树的转换（导入入口 `importDocument`） |
 | `src/model/library.ts` | 主题库的 `localStorage` 读写 |
 | `src/model/markdown.ts` | Markdown 导出 |
+| `src/model/roles.ts` | 角色标签：继承规则、按角色过滤的纯函数（有单元测试） |
+| `src/data/roles.ts` | 内置脑图每个节点的角色标签（按节点 id，中英文共用） |
+| `src/ui/rolemenu.ts` | 菜单栏里的「角色」菜单（按角色过滤） |
 | `src/graph/layout.ts` | 纯函数布局、连线、重叠检测、换边规则 |
 | `src/graph/graph.ts` | 画布：渲染、平移缩放、展开收起、拖动换边 |
 | `src/ui/*.ts` | 菜单栏、侧边栏、提示条 |
@@ -53,7 +56,20 @@ npm run preview    # 预览打包结果（含 Service Worker）
 
 节点数（2000）、文件大小（5MB）等限制照常生效。
 
-节点字段：`title`（必填）、`detail`、`kicker`、`facts`、`color`、`children`；一级分支还可写 `side`（`left` / `right`）。菜单「文件 → 下载 JSON 模板」可以拿到完整样例。
+节点字段：`title`（必填）、`detail`、`kicker`、`facts`、`roles`、`color`、`children`；一级分支还可写 `side`（`left` / `right`）。菜单「文件 → 下载 JSON 模板」可以拿到完整样例。
+
+## 角色标签与按角色过滤
+
+内容多的时候，可以按角色只看和自己有关的部分。节点用 `roles` 标记适用的角色，取值 `architect`（架构师）、`developer`（开发人员）、`product`（产品经理）、`project`（项目经理）：
+
+```json
+{ "title": "RBAC、ABAC 与最小权限", "roles": ["architect", "developer"] }
+```
+
+- 没写 `roles` 的节点沿用上级节点的角色；根节点没写表示所有人。所以给一级分支标好，下面的节点自动继承，只需标出不同的。
+- 只要主题里有任何节点带 `roles`，菜单栏就会出现「角色」菜单：勾选角色过滤（可多选，菜单保持打开），「全部」清除过滤；过滤时菜单标题旁有一个数字徽标，表示留下的节点数。过滤后保留相关节点和通往它们的上级节点（上级本身无关时显示为淡色）。
+- 过滤期间不能增删节点；默写模式会自动清除过滤。
+- 内置的网络安全地图已标好，标签在 `src/data/roles.ts`（一个字母一个角色：A 架构师、D 开发、P 产品、M 项目），改这张表即可调整；测试会检查每个节点都有标签、上级包含下级的所有角色。
 
 ## 复习（默写模式与周复习）
 
