@@ -1,6 +1,30 @@
 import { t } from "../i18n";
 import type { Graph, NodeInfo } from "../graph/graph";
-import { $, closest, esc, linkOnly } from "../util";
+import { $, clamp, closest, esc, linkOnly } from "../util";
+
+const WIDTH_KEY = "mindmap.detailWidth.v1";
+const DEFAULT_WIDTH = 340;
+const MIN_WIDTH = 260;
+const KEY_STEP = 24;
+/** Labels longer than this (e.g. a video title) get their own line instead of a cramped fixed-width column. */
+const LONG_LABEL = 10;
+
+function loadWidth(): number {
+  try {
+    const n = Number(localStorage.getItem(WIDTH_KEY));
+    return Number.isFinite(n) && n > 0 ? n : DEFAULT_WIDTH;
+  } catch {
+    return DEFAULT_WIDTH;
+  }
+}
+
+function saveWidth(width: number): void {
+  try {
+    localStorage.setItem(WIDTH_KEY, String(Math.round(width)));
+  } catch {
+    /* storage unavailable: the width just won't persist */
+  }
+}
 
 /** Right-hand panel with the selected node's explanation, key facts and sub-topics. */
 export function createDetail(graph: Graph) {
@@ -18,7 +42,7 @@ export function createDetail(graph: Graph) {
         const href = linkOnly(text);
         return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
       };
-      parts.push(`<dl class="facts">${node.facts.map(f => `<div><dt>${esc(f.label)}</dt><dd>${value(f.value)}</dd></div>`).join("")}</dl>`);
+      parts.push(`<dl class="facts">${node.facts.map(f => `<div${f.label.length > LONG_LABEL ? ' class="is-long"' : ""}><dt>${esc(f.label)}</dt><dd>${value(f.value)}</dd></div>`).join("")}</dl>`);
     }
     if (children.length) {
       parts.push(`<p class="side-label detail-sub">${esc(t("detail.contains", { n: children.length }))}</p><div class="outline">`);
@@ -41,6 +65,47 @@ export function createDetail(graph: Graph) {
     body.scrollTop = 0;
     panel.hidden = false;
   }
+
+  // Drag the panel's left edge to resize. The width lives on the panel (not re-rendered per node), so it
+  // stays put when another node is selected, and is remembered across reloads.
+  const resizer = $("#detail-resizer");
+  let width = loadWidth();
+  const maxWidth = (): number => Math.max(MIN_WIDTH, Math.round(window.innerWidth * 0.7));
+  const applyWidth = (next: number): void => {
+    width = clamp(next, MIN_WIDTH, maxWidth());
+    panel.style.setProperty("--detail-width", `${width}px`);
+  };
+  applyWidth(width);
+  window.addEventListener("resize", () => applyWidth(width));
+
+  resizer.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = panel.getBoundingClientRect().width;
+    resizer.setPointerCapture(event.pointerId);
+    resizer.classList.add("is-dragging");
+    document.body.classList.add("is-resizing-detail");
+    const move = (e: PointerEvent): void => applyWidth(startWidth + (startX - e.clientX));
+    const end = (): void => {
+      resizer.removeEventListener("pointermove", move);
+      resizer.removeEventListener("pointerup", end);
+      resizer.removeEventListener("pointercancel", end);
+      resizer.classList.remove("is-dragging");
+      document.body.classList.remove("is-resizing-detail");
+      saveWidth(width);
+    };
+    resizer.addEventListener("pointermove", move);
+    resizer.addEventListener("pointerup", end);
+    resizer.addEventListener("pointercancel", end);
+  });
+  resizer.addEventListener("dblclick", () => { applyWidth(DEFAULT_WIDTH); saveWidth(width); });
+  resizer.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    applyWidth(width + (event.key === "ArrowLeft" ? KEY_STEP : -KEY_STEP));
+    saveWidth(width);
+  });
 
   $("#detail-close").addEventListener("click", () => graph.select(null));
   body.addEventListener("click", event => {

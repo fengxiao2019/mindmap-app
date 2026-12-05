@@ -286,8 +286,14 @@ main { display: flex; flex: 1 1 auto; min-height: 0; }
 .export-actions { display: flex; gap: 8px; }
 
 /* ---------- detail panel (right) ---------- */
-.detail { z-index: 30; flex: 0 0 340px; width: 340px; height: 100%; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid var(--chrome-line); background: var(--surface); }
+.detail { --detail-width: 340px; position: relative; z-index: 30; flex: 0 0 var(--detail-width); width: var(--detail-width); height: 100%; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid var(--chrome-line); background: var(--surface); }
 .detail[hidden] { display: none; }
+/* drag handle on the panel's left edge: widen the panel to read long details more comfortably */
+.detail-resizer { position: absolute; z-index: 2; top: 0; bottom: 0; left: -3px; width: 7px; cursor: col-resize; touch-action: none; }
+.detail-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+.detail-resizer:hover::after, .detail-resizer.is-dragging::after, .detail-resizer:focus-visible::after { background: var(--cyan); }
+.detail-resizer:focus-visible { outline: none; }
+body.is-resizing-detail { cursor: col-resize; -webkit-user-select: none; user-select: none; }
 .detail-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px; border-top: 3px solid var(--node-color, var(--cyan)); }
 .detail-kicker { margin: 0 0 4px; color: var(--node-color, var(--cyan)); font: 700 10px/1.2 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .detail-title { margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.02em; }
@@ -295,7 +301,8 @@ main { display: flex; flex: 1 1 auto; min-height: 0; }
 .detail-text { margin: 14px 0 0; font-size: 14px; line-height: 1.7; }
 .facts { margin: 16px 0 0; border-top: 1px solid #dbe3df; }
 .facts > div { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid #dbe3df; font-size: 13px; line-height: 1.55; }
-.facts dt { color: #718087; font-weight: 700; }
+.facts > div.is-long { grid-template-columns: 1fr; gap: 3px; }
+.facts dt { color: #718087; font-weight: 700; overflow-wrap: anywhere; }
 .facts dd { margin: 0; }
 .facts dd a { color: var(--cyan); overflow-wrap: anywhere; }
 .detail-sub { margin-top: 20px; }
@@ -303,5 +310,6 @@ main { display: flex; flex: 1 1 auto; min-height: 0; }
 .detail-empty code { padding: 1px 4px; border-radius: 3px; background: #e6eeeb; font-size: 12px; }
 
 @media (max-width: 700px) {
+  .detail-resizer { display: none; }
   .detail { position: fixed; z-index: 35; left: 0; right: 0; bottom: 0; width: auto; height: auto; max-height: 55vh; flex-basis: auto; border-left: 0; border-top: 1px solid var(--chrome-line); box-shadow: var(--shadow); }
 }

@@ -52,6 +52,8 @@ export const zh = {
   "detail.label": "详情",
   "detail.close": "关闭详情",
   "detail.closeTip": "关闭详情（Esc）",
+  "detail.resize": "调整详情宽度",
+  "detail.resizeTip": "拖动调整详情宽度（双击恢复默认）",
   "detail.contains": "包含 · {n}",
   "detail.empty": "这个节点还没有补充说明。在 JSON 里给它加上 <code>detail</code> 或 <code>facts</code>，就会显示在这里。",
 

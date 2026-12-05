@@ -53,6 +53,8 @@ export const en: Record<MessageKey, string> = {
   "detail.label": "Details",
   "detail.close": "Close details",
   "detail.closeTip": "Close details (Esc)",
+  "detail.resize": "Resize details panel",
+  "detail.resizeTip": "Drag to resize the details panel (double-click to reset)",
   "detail.contains": "Contains · {n}",
   "detail.empty": "This node has no notes yet. Add <code>detail</code> or <code>facts</code> to it in the JSON and they will show up here.",
 
