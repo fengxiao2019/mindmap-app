@@ -6,8 +6,7 @@ import { $, closest, esc } from "../util";
 
 /**
  * The "角色" menu in the menu bar: one checkable item per role (several can be combined), "all" to clear. It only
- * shows up for topics whose nodes carry role tags, and not while recalling, which is about the whole map. The menu
- * stays open while roles are ticked; a small badge on its title says that a filter is on.
+ * shows up for topics whose nodes carry role tags. The menu stays open while roles are ticked; a small badge on its title says that a filter is on.
  */
 export function createRoleMenu(graph: Graph) {
   const wrap = $("#menu-roles-wrap");
@@ -17,7 +16,7 @@ export function createRoleMenu(graph: Graph) {
 
   function render(): void {
     const stats = graph.roleStats();
-    wrap.hidden = !stats.tagged || graph.recallActive();
+    wrap.hidden = !stats.tagged;
     if (wrap.hidden) return;
     const selected = graph.roleFilter();
     const filtered = selected.size > 0;

@@ -4,7 +4,6 @@ import { firstPaintFontWait, loadFonts, treeText } from "./graph/fonts";
 import { createGraph } from "./graph/graph";
 import { SAMPLE_ID, defaultLibraryTopic, loadActiveId, loadLibrary, refreshBuiltIn, saveActiveId, saveLibrary } from "./model/library";
 import { toMarkdown } from "./model/markdown";
-import { type Mark, type TopicReview, dateKey, forgetReview, loadReview, moveReview, saveMark, summarize } from "./model/review";
 import { loadSettings, saveSettings } from "./model/settings";
 import { importDocument } from "./model/jsonTree";
 import { LIMITS, newTopicId, templateDocument, topicToDocument } from "./model/topic";
@@ -15,7 +14,6 @@ import { createFocusBar } from "./ui/focusbar";
 import { showExportPreview } from "./ui/exportPreview";
 import { createMenubar } from "./ui/menubar";
 import { createRoleMenu } from "./ui/rolemenu";
-import { createRecallBar, createWeeklyDialog, type WeeklyKind } from "./ui/review";
 import { createSidebar } from "./ui/sidebar";
 import { toast } from "./ui/toast";
 import { $ } from "./util";
@@ -44,13 +42,6 @@ export function createApp(): void {
   const settings = loadSettings();
   const autoDetailItem = $("#item-auto-detail");
   autoDetailItem.setAttribute("aria-checked", String(settings.autoDetail));
-
-  /** Review marks of the open topic (mastered / weak, and the weekly clock). */
-  let reviewRecords: TopicReview = loadReview(topic.id);
-  /** What has been judged since recall mode started (a fresh pass starts at zero every time). */
-  const session = new Map<string, Mark>();
-  let recallScoped = false;
-  const recallItem = $("#item-recall");
 
   let pendingView: { topicId: string; view: SavedView | null } | null = null;
   let viewTimer = 0;
@@ -83,13 +74,11 @@ export function createApp(): void {
       // The built-in topic is rebuilt from code on every load, which would wipe the user's edits;
       // the first edit turns it into an ordinary saved topic instead.
       if (topic.id === SAMPLE_ID) {
-        const builtInId = topic.id;
         forgetExpanded(topic.id);
         saveView(topic.id, null);
         topic.id = newTopicId();
         saveView(topic.id, graph.view());
         saveActiveId(topic.id);
-        moveReview(builtInId, topic.id); // marks made on the built-in map follow it
       }
       persist();
       saveExpanded(topic.id, graph.expandedIds()); // a new node's parent opens; a deleted node closes
@@ -108,12 +97,6 @@ export function createApp(): void {
     onRoleFilterChange: () => {
       roleMenu.render();
       sidebar.refresh(); // the outline only lists what is left
-    },
-    statusOf: id => reviewRecords[id]?.status,
-    onMark: markNode,
-    onRecallChange: () => {
-      syncRecallUi();
-      sidebar.refresh(); // the outline hides the nodes that are still covered
     }
   });
   const focusBar = createFocusBar(graph);
@@ -127,81 +110,7 @@ export function createApp(): void {
     { closeIfNarrow: () => { if (matchMedia("(max-width: 700px)").matches) sidebar.setOpen(false); } }
   );
 
-  const detail = createDetail(graph, { recordOf: id => reviewRecords[id], mark: markNode });
-
-  /* ---------- recall mode + weekly review ---------- */
-  const recallBar = createRecallBar({
-    onRestart: () => startRecall(recallScoped ? recallScope : null),
-    onExit: () => graph.stopRecall()
-  });
-  let recallScope: ReadonlySet<string> | null = null;
-
-  function syncRecallUi(): void {
-    const active = graph.recallActive();
-    recallItem.setAttribute("aria-checked", String(active));
-    roleMenu.render(); // the role menu steps aside while recalling
-    if (!active) {
-      session.clear();
-      recallBar.render(null);
-      return;
-    }
-    const targets = graph.recallTargets();
-    const judged = targets.filter(id => session.has(id));
-    recallBar.render({ judged: judged.length, total: targets.length, weak: judged.filter(id => session.get(id) === "weak").length, scoped: recallScoped });
-  }
-
-  function startRecall(scope: ReadonlySet<string> | null): void {
-    recallScope = scope;
-    recallScoped = scope !== null;
-    session.clear();
-    graph.startRecall(scope);
-    if (graph.recallTargets().length === 0) {
-      graph.stopRecall();
-      toast(t("recall.nothing"));
-      return;
-    }
-    toast(t("recall.started"));
-  }
-
-  function markNode(id: string, status: Mark): void {
-    if (!saveMark(topic.id, id, status)) toast(t("review.storageFull"), true);
-    reviewRecords = loadReview(topic.id);
-    if (graph.recallActive()) session.set(id, status);
-    graph.refresh(id);
-    syncRecallUi();
-    if (detail.isOpen() && graph.selectedId() === id) detail.show(id);
-  }
-
-  function weeklySummary() {
-    const index = graph.nodeIndex();
-    return { index, summary: summarize(reviewRecords, dateKey(), new Set(index.keys())) };
-  }
-
-  const weekly = createWeeklyDialog({
-    onStart: (kind: WeeklyKind) => {
-      const { summary } = weeklySummary();
-      startRecall(kind === "all" ? null : new Set(kind === "weak" ? summary.weakIds : summary.due));
-    }
-  });
-
-  function openWeekly(): void {
-    const { index, summary } = weeklySummary();
-    const due = summary.due
-      .map(id => ({ id, title: index.get(id)?.title ?? id, path: index.get(id)?.path ?? [], status: reviewRecords[id]?.status ?? ("weak" as Mark) }))
-      .sort((a, b) => Number(b.status === "weak") - Number(a.status === "weak"));
-    weekly.open({ total: index.size, summary, due });
-  }
-
-  function resetReview(): void {
-    if (!confirm(t("review.resetConfirm", { title: topic.title }))) return;
-    forgetReview(topic.id);
-    reviewRecords = {};
-    graph.refresh();
-    syncRecallUi();
-    const id = graph.selectedId();
-    if (id && detail.isOpen()) detail.show(id);
-    toast(t("review.resetDone"));
-  }
+  const detail = createDetail(graph);
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
     if (graph.selectedId()) graph.select(null);
@@ -212,12 +121,10 @@ export function createApp(): void {
   function loadTopic(id: string | null): void {
     flushView(); // the view of the topic we are leaving
     topic = topics.find(x => x.id === id) ?? topics[0] ?? defaultLibraryTopic();
-    reviewRecords = loadReview(topic.id);
     document.title = topic.title;
     $("#topbar-title").textContent = topic.title;
     $("#map").setAttribute("aria-label", t("map.ariaTopic", { title: topic.title }));
     graph.load(topic, loadExpanded(topic.id), loadView(topic.id));
-    syncRecallUi(); // loading leaves recall mode
     roleMenu.render(); // the new topic may (not) carry role tags
     pendingView = null; // loading applies the saved view itself; nothing new to remember
     sidebar.update(topics, topic);
@@ -280,7 +187,6 @@ export function createApp(): void {
     if (!target || !confirm(t("toast.deleteTopic", { title: target.title }))) return;
     topics = topics.filter(x => x.id !== id);
     forgetExpanded(id);
-    forgetReview(id);
     saveView(id, null);
     if (!topics.length) topics = [defaultLibraryTopic()];
     persist();
@@ -336,9 +242,6 @@ export function createApp(): void {
         if (id) detail.show(id);
         else toast(t("toast.selectFirst"));
       },
-      "recall-toggle": () => { if (graph.recallActive()) graph.stopRecall(); else startRecall(null); },
-      "weekly": openWeekly,
-      "review-reset": resetReview,
       "sidebar": () => sidebar.toggle()
     },
     () => sidebar.setOpen(false)
@@ -357,7 +260,6 @@ export function createApp(): void {
   onLangChange(() => {
     applyStaticTranslations();
     syncLangButtons();
-    if (graph.recallActive()) { syncRecallUi(); graph.refresh(); }
     const roles = new Set(graph.roleFilter()); // the built-in topic is reloaded below: keep the role filter across the switch
     // The built-in topic ships in both languages: an unedited copy follows the switch (topics you edited,
     // imported or created keep the language they were written in).

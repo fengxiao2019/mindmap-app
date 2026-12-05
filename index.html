@@ -40,15 +40,6 @@
       <div class="mb-panel" id="menu-roles" role="menu" aria-labelledby="trigger-roles" hidden></div>
     </div>
     <div class="mb-menu">
-      <button type="button" class="mb-trigger" id="trigger-review" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-review" data-i18n="menu.review">复习</button>
-      <div class="mb-panel" id="menu-review" role="menu" aria-labelledby="trigger-review" hidden>
-        <button type="button" role="menuitemcheckbox" aria-checked="false" data-action="recall-toggle" id="item-recall" title="隐藏所有节点内容，先默写再逐个揭晓" data-i18n="review.recall" data-i18n-attr="title:review.recall.tip">默写模式</button>
-        <button type="button" role="menuitem" data-action="weekly" title="本周该复习的节点，按「每周再背一遍」的节奏" data-i18n="review.weekly" data-i18n-attr="title:review.weekly.tip">本周复习…</button>
-        <hr role="separator">
-        <button type="button" role="menuitem" class="danger" data-action="review-reset" data-i18n="review.reset">清除本主题的复习记录…</button>
-      </div>
-    </div>
-    <div class="mb-menu">
       <button type="button" class="mb-trigger" id="trigger-view" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-view" data-i18n="menu.view">视图</button>
       <div class="mb-panel" id="menu-view" role="menu" aria-labelledby="trigger-view" hidden>
         <button type="button" role="menuitem" data-action="expand" data-i18n="view.expand">全部展开</button>
@@ -89,7 +80,6 @@
         <button type="button" data-zoom="in" aria-label="放大" data-i18n-attr="aria-label:map.zoomIn">＋</button>
       </div>
       <div class="ui focus-bar" id="focus-bar" hidden></div>
-      <div class="ui recall-bar" id="recall-bar" hidden></div>
       <div class="drop-zone" id="drop-zone"></div>
       <div class="ui drag-banner" id="drag-banner" hidden></div>
       <div class="graph-viewport">
@@ -108,13 +98,6 @@
       </header>
       <div class="detail-body" id="detail-body"></div>
     </aside>
-    <dialog class="export-dialog weekly-dialog" id="weekly-dialog" aria-labelledby="weekly-title">
-      <header class="export-head">
-        <div><p class="eyebrow" data-i18n="weekly.eyebrow">每周复习</p><h2 id="weekly-title" class="export-title" data-i18n="weekly.title">本周复习</h2></div>
-        <button type="button" class="mb-icon" data-weekly="close" aria-label="关闭" data-i18n-attr="aria-label:export.close;title:export.closeTip"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      </header>
-      <div class="weekly-body" id="weekly-body"></div>
-    </dialog>
     <div class="toast" id="toast" role="status" hidden></div>
   </main>
   <script type="module" src="/src/main.ts"></script>
