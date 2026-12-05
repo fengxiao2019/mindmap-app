@@ -1,0 +1,115 @@
+{
+  "requestId": "req-9f8e7d6c-5b4a-3210-fedc-ba9876543210",
+  "timestamp": "2026-12-05T07:55:12.482Z",
+  "apiVersion": "v2.4.1-beta",
+  "status": {
+    "code": 200,
+    "message": "SUCCESS",
+    "isCached": false,
+    "latencyMs": 42.85
+  },
+  "data": {
+    "order": {
+      "orderId": "ORD-20261205-884920",
+      "currency": "USD",
+      "financialSummary": {
+        "subtotal": 1299.98,
+        "tax": 116.99,
+        "shippingFee": 0.0,
+        "discounts": [
+          {
+            "promoCode": "CYBERWEEK26",
+            "type": "PERCENTAGE",
+            "value": 15.0,
+            "appliedAmount": -194.99
+          }
+        ],
+        "grandTotal": 1221.98
+      },
+      "customer": {
+        "userId": "usr_7741290",
+        "profile": {
+          "fullName": "Alex Mercer",
+          "tier": "PLATINUM",
+          "verified": true,
+          "preferences": {
+            "notifications": {
+              "email": true,
+              "sms": false,
+              "push": true
+            },
+            "language": "en-US"
+          }
+        },
+        "shippingAddress": {
+          "recipient": "Alex Mercer",
+          "line1": "100 Innovation Dr",
+          "line2": "Suite 400",
+          "city": "Irvine",
+          "state": "CA",
+          "postalCode": "92617",
+          "country": "US",
+          "coordinates": {
+            "lat": 33.6405,
+            "lng": -117.8443
+          }
+        }
+      },
+      "items": [
+        {
+          "sku": "TECH-LAP-990X",
+          "name": "UltraBook Pro 16",
+          "quantity": 1,
+          "unitPrice": 1199.99,
+          "attributes": {
+            "color": "Space Gray",
+            "ramGb": 32,
+            "storageTb": 1,
+            "warrantyYears": 2
+          },
+          "fulfillment": {
+            "warehouseId": "WH-WEST-02",
+            "status": "IN_TRANSIT",
+            "tracking": {
+              "carrier": "FedEx",
+              "trackingNumber": "784920192834",
+              "checkpoints": [
+                {
+                  "time": "2026-12-03T14:20:00Z",
+                  "location": "Ontario, CA",
+                  "event": "Package picked up"
+                },
+                {
+                  "time": "2026-12-04T22:15:00Z",
+                  "location": "Los Angeles, CA",
+                  "event": "Departed hub"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "sku": "ACC-HUB-04",
+          "name": "Thunderbolt 5 Dock",
+          "quantity": 1,
+          "unitPrice": 99.99,
+          "attributes": {
+            "color": "Silver",
+            "ports": ["USB-C", "HDMI 2.1", "Ethernet 2.5G", "SD Card"]
+          },
+          "fulfillment": {
+            "warehouseId": "WH-WEST-01",
+            "status": "DELIVERED",
+            "tracking": null
+          }
+        }
+      ]
+    }
+  },
+  "debugMetadata": {
+    "node": "us-west-2b-pod-19",
+    "featureFlags": ["enable_v2_tax_engine", "async_inventory_lock"],
+    "warnings": []
+  }
+}
+

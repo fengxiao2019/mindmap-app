@@ -5,15 +5,15 @@ import { LIMITS, normalizeTopic } from "./topic";
 /**
  * Turn any JSON value into a mind-map document, in the spirit of JSON Crack:
  *  - an object key becomes a node titled by the key; a nested object / array becomes its children
- *  - a primitive property (string, number, boolean, null) becomes a "fact" (key → value) of its parent node
+ *  - a primitive property (string, number, boolean, null) becomes a leaf node: the key is its title, the value its subtitle
  *  - array items become child nodes: primitives are titled by their value, objects by a name-like field
  *    (`title`, `name`, …) or `[index]`
- * The result goes through `normalizeTopic`, so the usual limits (nodes, depth, facts) still apply; anything
+ * The result goes through `normalizeTopic`, so the usual limits (nodes, depth) still apply; anything
  * nested deeper than the depth limit is kept as JSON text in the node's detail instead of being lost.
  */
 
 type Json = Record<string, unknown>;
-type Raw = { title: string; detail?: string; facts?: { label: string; value: string }[]; children?: Raw[] };
+type Raw = { title: string; detail?: string; children?: Raw[] };
 
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const isContainer = (value: unknown): value is Json | unknown[] => typeof value === "object" && value !== null;
@@ -42,9 +42,15 @@ function titled(full: string): { title: string; detail?: string } {
   return { title: `${flat.slice(0, MAX_TITLE - 1)}…`, detail: full.trim().slice(0, MAX_DETAIL) };
 }
 
-/** The key whose string value names an object that sits in an array (first match in TITLE_KEYS order). */
+const NAMEISH = /(name|title|label|code|event|id)$/i;
+const hasText = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
+
+/**
+ * The key whose string value names an object that sits in an array: a well-known name field first
+ * (`title`, `name`, …), then any string property that looks like one (`promoCode`, `orderId`, `event`, …).
+ */
 function nameKey(obj: Json): string | undefined {
-  return TITLE_KEYS.find(key => typeof obj[key] === "string" && (obj[key] as string).trim());
+  return TITLE_KEYS.find(key => hasText(obj[key])) ?? Object.keys(obj).find(key => NAMEISH.test(key) && hasText(obj[key]));
 }
 
 function jsonText(value: unknown): string {
@@ -77,18 +83,11 @@ function convert(value: unknown, label: string, depth: number, skipKey?: string)
       }
     });
   } else {
-    const facts: { label: string; value: string }[] = [];
     for (const [key, item] of Object.entries(value)) {
       if (key === skipKey) continue;
-      if (isContainer(item) && !isEmptyContainer(item)) {
-        children.push(convert(item, key, depth + 1));
-      } else if (facts.length < LIMITS.facts) {
-        facts.push({ label: key, value: scalarText(item) });
-      } else {
-        children.push({ ...titled(key), detail: scalarText(item) }); // more plain properties than facts allow: show them as leaves
-      }
+      if (isContainer(item) && !isEmptyContainer(item)) children.push(convert(item, key, depth + 1));
+      else children.push({ ...titled(key), detail: scalarText(item).slice(0, MAX_DETAIL) }); // plain property: key as title, value as subtitle
     }
-    if (facts.length) node.facts = facts;
   }
   if (children.length) node.children = children;
   return node;
@@ -97,7 +96,7 @@ function convert(value: unknown, label: string, depth: number, skipKey?: string)
 /** Convert an arbitrary JSON value into a document `normalizeTopic` accepts. `name` is the file name, used for an unnamed root. */
 export function jsonToDocument(raw: unknown, name: string): unknown {
   const base = name.replace(/\.[^.]+$/, "").trim() || t("json.root");
-  const key = isObject(raw) ? nameKey(raw) : undefined;
+  const key = isObject(raw) ? ((["title", "name"] as const).find(k => hasText(raw[k]))) : undefined; // the root is only named by an explicit title / name
   const title = key ? (raw as Json)[key] as string : base;
   const root = convert(raw, title, 0, key);
   return { title: root.title, tree: root };

@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import type { Fact, MindNode, Side, Source, Topic, TopicDocument } from "../types";
 
-export const LIMITS = { nodes: 2000, depth: 8, facts: 20, fileBytes: 5 * 1024 * 1024 } as const;
+export const LIMITS = { nodes: 2000, depth: 16, facts: 20, fileBytes: 5 * 1024 * 1024 } as const;
 export const ROOT_COLOR = "#148fa0";
 export const PALETTE = ["#2f8b68", "#148fa0", "#b86a2c", "#7a5aa6", "#c0495a", "#4a78b5", "#8a8a2e"];
 const SAFE_ID = /^[\w-]{1,64}$/;

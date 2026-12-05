@@ -73,15 +73,25 @@ describe("test-data: files that must import", () => {
     expect(arr.tree.children?.[0]?.title).toBe("顶层是数组");
     const plain = load("09-ok-generic-plain-object.json");
     expect(plain.title).toBe("没有 tree 也没有 children");
-    expect(plain.tree.facts?.map(f => f.label)).toEqual(["intro"]);
+    expect(plain.tree.children?.map(c => c.title)).toEqual(["intro"]);
     const nested = load("10-ok-generic-nested.json");
     expect(nested.title).toBe("任意 JSON 示例");
-    expect(nested.tree.facts?.map(f => f.label)).toEqual(["version", "released", "owner"]);
-    expect(nested.tree.children?.map(c => c.title)).toEqual(["stack", "team", "config", "matrix"]);
+    expect(nested.tree.children?.map(c => c.title)).toEqual(["version", "released", "owner", "stack", "team", "config", "matrix"]);
+  });
+
+  it("nested API response (test111.json): array items get meaningful titles and nothing is dumped as text", () => {
+    const topic = load("test111.json");
+    const find = (node: MindNode, title: string): MindNode | undefined =>
+      node.title === title ? node : node.children?.map(c => find(c, title)).find(Boolean);
+    expect(find(topic.tree, "requestId")?.detail).toBe("req-9f8e7d6c-5b4a-3210-fedc-ba9876543210");
+    expect(find(find(topic.tree, "Package picked up")!, "location")?.detail).toBe("Ontario, CA");
+    expect(find(topic.tree, "CYBERWEEK26")).toBeTruthy();
+    const withDetail = (node: MindNode): boolean => node.detail?.startsWith("{") === true || (node.children ?? []).some(withDetail);
+    expect(withDetail(topic.tree)).toBe(false);
   });
 
   it("depth limit is inclusive", () => {
-    expect(depthOf(load("07-ok-depth-8-limit.json").tree)).toBe(LIMITS.depth);
+    expect(depthOf(load("07-ok-depth-16-limit.json").tree)).toBe(LIMITS.depth);
   });
 });
 
@@ -92,7 +102,7 @@ describe("test-data: files that must be rejected with a readable reason", () => 
   it.each([
     ["bad-04-empty-title.json", "title"],
     ["bad-05-children-not-array.json", "坏节点"],
-    ["bad-06-too-deep-9-levels.json", "层级"],
+    ["bad-06-too-deep-17-levels.json", "层级"],
     ["bad-07-too-many-2001-nodes.json", "节点数"]
   ])("%s → message mentions %s", (name, fragment) => {
     expect(() => load(name)).toThrow(fragment);

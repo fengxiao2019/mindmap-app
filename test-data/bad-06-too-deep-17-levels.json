@@ -1,0 +1,92 @@
+{
+  "title": "17 层，超过上限",
+  "intro": "根节点往下 17 层，应当被拒绝。",
+  "tree": {
+    "title": "根节点",
+    "children": [
+      {
+        "title": "层级 1",
+        "children": [
+          {
+            "title": "层级 2",
+            "children": [
+              {
+                "title": "层级 3",
+                "children": [
+                  {
+                    "title": "层级 4",
+                    "children": [
+                      {
+                        "title": "层级 5",
+                        "children": [
+                          {
+                            "title": "层级 6",
+                            "children": [
+                              {
+                                "title": "层级 7",
+                                "children": [
+                                  {
+                                    "title": "层级 8",
+                                    "children": [
+                                      {
+                                        "title": "层级 9",
+                                        "children": [
+                                          {
+                                            "title": "层级 10",
+                                            "children": [
+                                              {
+                                                "title": "层级 11",
+                                                "children": [
+                                                  {
+                                                    "title": "层级 12",
+                                                    "children": [
+                                                      {
+                                                        "title": "层级 13",
+                                                        "children": [
+                                                          {
+                                                            "title": "层级 14",
+                                                            "children": [
+                                                              {
+                                                                "title": "层级 15",
+                                                                "children": [
+                                                                  {
+                                                                    "title": "层级 16",
+                                                                    "children": [
+                                                                      {
+                                                                        "title": "层级 17"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

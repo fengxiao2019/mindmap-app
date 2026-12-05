@@ -16,23 +16,31 @@ describe("importDocument (generic JSON)", () => {
     expect(importDocument({ title: "Root", children: [{ title: "a" }] }, "x.json").tree.children).toHaveLength(1);
   });
 
-  it("maps keys to nodes and plain properties to facts", () => {
+  it("maps keys to nodes; plain properties become leaves (key as title, value as subtitle)", () => {
     const topic = importDocument({ name: "App", version: 3, ok: true, none: null, server: { host: "h", port: 1 } }, "app.json");
     expect(topic.title).toBe("App");
     const root = topic.tree;
-    expect(root.facts).toEqual([
-      { label: "version", value: "3" },
-      { label: "ok", value: "true" },
-      { label: "none", value: "null" }
+    expect(root.children?.map(c => [c.title, c.detail])).toEqual([
+      ["version", "3"],
+      ["ok", "true"],
+      ["none", "null"],
+      ["server", undefined]
     ]);
-    expect(child(root, "server").facts).toEqual([{ label: "host", value: "h" }, { label: "port", value: "1" }]);
+    expect(child(root, "server").children?.map(c => [c.title, c.detail])).toEqual([["host", "h"], ["port", "1"]]);
+  });
+
+  it("keeps requestId-style properties visible as nodes, even when the key looks like a name", () => {
+    const root = importDocument({ requestId: "req-1", timestamp: "2026-12-05", status: { code: 200 } }, "r.json").tree;
+    expect(root.title).toBe("r");
+    expect(child(root, "requestId").detail).toBe("req-1");
+    expect(child(root, "timestamp").detail).toBe("2026-12-05");
   });
 
   it("turns arrays into children, naming objects by a title-like field", () => {
     const topic = importDocument({ team: [{ name: "Alice", role: "dev" }, { role: "x" }], tags: ["a", 2], grid: [[1], [2]] }, "t.json");
     const team = child(topic.tree, "team");
-    expect(child(team, "Alice").facts).toEqual([{ label: "role", value: "dev" }]);
-    expect(child(team, "[1]").facts).toEqual([{ label: "role", value: "x" }]);
+    expect(child(child(team, "Alice"), "role").detail).toBe("dev");
+    expect(child(child(team, "[1]"), "role").detail).toBe("x");
     expect(child(topic.tree, "tags").children?.map(c => c.title)).toEqual(["a", "2"]);
     expect(child(child(topic.tree, "grid"), "[0]").children?.[0]?.title).toBe("1");
   });
